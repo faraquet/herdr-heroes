@@ -52,122 +52,43 @@
               "id": "framed",
               "type": "column",
               "resizable": false,
-              "padding": [
-                4,
-                4
-              ],
+              "padding": 0,
               "children": [
                 {
-                  "id": "frame-top",
+                  "id": "main",
                   "type": "block",
-                  "size": {
-                    "px": 10
-                  },
+                  "padding": 0,
                   "content": {
-                    "mod": "heroes",
-                    "props": {
-                      "role": "frame",
-                      "side": "top"
-                    }
-                  }
-                },
-                {
-                  "id": "frame-row",
-                  "type": "row",
-                  "resizable": false,
-                  "children": [
-                    {
-                      "id": "frame-left",
-                      "type": "block",
-                      "size": {
-                        "px": 10
+                    "tab": "active",
+                    "pane": {
+                      "gap": 6,
+                      "radius": 0,
+                      "background": "background",
+                      "lone": true,
+                      "veil": 0.25,
+                      "border": {
+                        "width": 1,
+                        "color": "#8a6a30"
                       },
-                      "content": {
-                        "mod": "heroes",
-                        "props": {
-                          "role": "frame",
-                          "side": "left"
-                        }
-                      }
-                    },
-                    {
-                      "id": "main",
-                      "type": "block",
-                      "padding": 4,
-                      "content": {
-                        "tab": "active",
-                        "pane": {
-                          "gap": 6,
-                          "radius": 0,
-                          "background": "background",
-                          "lone": true,
-                          "veil": 0.25,
-                          "border": {
-                            "width": 1,
-                            "color": "#8a6a30"
-                          },
-                          "focus": {
-                            "width": 1,
-                            "color": "#f0d888"
-                          },
-                          "header": {
-                            "content": {
-                              "mod": "heroes",
-                              "props": {
-                                "role": "pane"
-                              }
-                            },
-                            "height": 32,
-                            "position": "top",
-                            "reveal": "always"
+                      "focus": {
+                        "width": 1,
+                        "color": "#f0d888"
+                      },
+                      "header": {
+                        "content": {
+                          "mod": "heroes",
+                          "props": {
+                            "role": "pane"
                           }
-                        }
+                        },
+                        "height": 32,
+                        "position": "top",
+                        "reveal": "always"
                       }
-                    },
-                    {
-                      "id": "frame-right",
-                      "type": "block",
-                      "size": {
-                        "px": 10
-                      },
-                      "content": {
-                        "mod": "heroes",
-                        "props": {
-                          "role": "frame",
-                          "side": "right"
-                        }
-                      }
-                    }
-                  ]
-                },
-                {
-                  "id": "frame-bottom",
-                  "type": "block",
-                  "size": {
-                    "px": 10
-                  },
-                  "content": {
-                    "mod": "heroes",
-                    "props": {
-                      "role": "frame",
-                      "side": "bottom"
                     }
                   }
                 }
               ]
-            },
-            {
-              "id": "rollover",
-              "type": "block",
-              "size": {
-                "px": 24
-              },
-              "content": {
-                "mod": "heroes",
-                "props": {
-                  "role": "rollover"
-                }
-              }
             }
           ]
         },
@@ -180,18 +101,14 @@
           },
           "min": 280,
           "max": 900,
-          "padding": [
-            6,
-            0
-          ],
           "children": [
             {
               "id": "panel-body",
               "type": "stack",
               "active": "changes",
               "border": {
-                "width": 2,
-                "color": "#8a6a30"
+                "width": 1,
+                "color": "#c8a050"
               },
               "children": [
                 {
@@ -233,7 +150,9 @@
         "color": "#00000000",
         "hover": "#f0d888",
         "active": "#f0d888"
-      }
+      },
+      "padding": 8,
+      "gap": 8
     },
     {
       "id": "resources",
