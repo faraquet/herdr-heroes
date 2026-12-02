@@ -1,6 +1,6 @@
 # Heroes
 
-Two Herdr layouts in the style of a classic fantasy strategy game, sharing one mod. **Heroes** (`heroes`) is the adventure screen: your terminals inside a gold-framed map window, with wooden bars and a leather sidebar. Each agent is a hero with a pixel-art portrait, each space is a town, and agent counts show as resources. **Kingdom Map** (`heroes-map`) is the overview: a pixel-art meadow with one castle per space, and each castle's agents listed under it.
+Two Herdr layouts in the style of a classic fantasy strategy game, sharing one mod. **Heroes** (`heroes`) is the adventure screen: your terminals inside a gold-framed map window, with leather panels and brass trim. Each agent is a hero with a pixel-art portrait, each space is a town, and agent counts show as resources. **Kingdom Map** (`heroes-map`) is the overview: a wooded adventure map with one castle per space, and each castle's agents listed under it.
 
 ## What you see
 
@@ -8,27 +8,25 @@ Two Herdr layouts in the style of a classic fantasy strategy game, sharing one m
 
 From top to bottom:
 
-- **Title bar, 42px.** Wood texture (`img/wood-tex.png`), and you can drag the window by it. The macOS window buttons sit at 14,14, so the bar starts 80px in on macOS (not in fullscreen) and 8px in elsewhere.
-  - **Kingdom button:** a town thumbnail and the space name in bold Georgia 14 `#f0d888`.
+- **Title bar, 42px.** Brown leather texture (`img/leather.jpg`), and you can drag the window by it. The macOS window buttons sit at 14,14, so the bar starts 80px in on macOS (not in fullscreen) and 8px in elsewhere.
+  - **Kingdom button:** a town thumbnail and the space name in bold Georgia 14 `#eed699`.
   - **One button per tab, at most 260px wide:** the agent's portrait (22px), a status light (an 8px dot), the program icon (16px), then the agent's name in Georgia 14. The name is cut off with "…" and is `#f4f0e0` on the active tab, `#c8c0a0` on the others. A tab without an agent shows a town thumbnail and the tab's name instead.
-  - **Recruit button:** opens a new tab.
   - **Tavern "New Agent" button.**
   - **Files and Changes toggles,** on the right.
 - **The realm row.** You can drag the boundary between the map and the side panel. Left to right:
-  - **The map window:** a 10px gold frame around the active tab's panes.
+  - **The map window:** a layered brass frame around the active tab's panes.
     - Each pane has a 32px header from the `pane` role: portrait, nameplate with the status, zoom and close.
-    - The pane border is `#8a6a30`, and `#f0d888` on the focused pane.
+    - The pane border is `#8a6a30`, and `#eed699` on the focused pane.
     - There's a 6px gap between panes, and unfocused panes are dimmed by 25%.
-    - A 24px "rollover" strip under the frame names what has focus.
   - **Side panel `panel`:** a stack of the shipped `files` and `changes` mods. It's hidden at first, 368px wide, and you can drag it between 280px and 900px.
   - **Sidebar, 252px, a fixed width:**
-    - **Minimap (144px)** in a compass frame (N/S/W/E). It shows up to 9 towns and marks the active space.
-    - **Hero list:** one 60×42 slot per agent. Each castle's heroes sit inside one frame, light gold `#f0d888` for the active space and `#6a4a1c` for the others, so different spaces never share a frame.
-    - **A 2×5 grid of 40px buttons.**
-    - **Town list:** one 68×42 slot per space.
+    - **Minimap (180px)** in a 240px gilt compass frame. It shows up to 9 towns and marks the active space.
+    - **Hero list:** five visible portrait slots in an 82px column. Each castle's heroes sit inside one frame, light gold `#eed699` for the active space and `#705537` for the others, so different spaces never share a frame.
+    - **A red command panel, 81px wide, with four paired rows and full-width Next Hero and End Turn rows. Both roster columns align with its top and bottom edges.**
+    - **Town list:** five visible slots in a 59px column.
     - **Hero window** for the focused agent:
-      - its portrait, its program and app, and its status
-      - its full title, wrapped
+      - its portrait beside the agent name, program, status and four compact readouts for context, output, session duration and agents in the space
+      - its full title on hover and a scrollable detail list
       - Model, Context, Output, Codex rate limits, Mode, Branch, Folder, Quarters (space / tab), Marching (how long it has been working) and Session (when it started)
       - "Last orders": its last prompt
 - **Resources bar, 34px.** Each count has a resource icon:
@@ -40,19 +38,19 @@ From top to bottom:
   - Gems: done
   - Gold: live terminals
 
-  The right end shows "Month: M, Week: W, Day: D" and the clock.
+  The clock sits beside a red date plaque aligned with the 240px hero card and compass.
 
 ### Kingdom Map (`layouts/heroes-map.json`)
 
 - **Map bar, 42px:** a "Kingdom Overview" plate, then one chip per status ("At the hut", "At the mine", "By the treasure", "In the castle") with a tooltip showing its count.
-- **Same as Heroes:** the gold frame, rollover strip, sidebar and resources bar. The map takes the place of the terminals inside the frame, and there is no Files/Changes panel. Click the minimap to go back to Heroes.
-- **Map:** `img/map-roads.png` (400×224 art, drawn at 4× in the file), scaled to cover the area and centered. It's a meadow with winding dirt roads, a pine forest edge and snowy mountain corners.
-- **Castles:** up to 5 spaces, one castle each, in a centered grid of 3 per row with 24px gaps. Every castle is the same size, 256×192, and they use `town-castle`, `town-tower` and `town-forest` in turn.
-  - Under each castle is a banner with the space name in bold Georgia 15 `#f0d888`. The active space's banner has a light gold border.
+- **Same as Heroes:** the gold frame, sidebar and resources bar. The map takes the place of the terminals inside the frame, and there is no Files/Changes panel. Click the minimap to go back to Heroes.
+- **Map:** `img/adventure-map.jpg` shows the forest and paths from the supplied Heroes III adventure screen, scaled to cover the map window.
+- **Castles:** up to 5 spaces, with three per row. Each space has a 140×95 town view above its banner.
+  - Under each castle is a banner with the space name in bold Georgia 15 `#eed699`. The active space's banner has a light gold border.
   - Under the banner is one 32px row per agent, 300px wide and styled like the tabs: portrait, status light, program icon and a name cut off with "…".
   - Rows that don't fit collapse into "+N more in the garrison".
 
-Colors: wood `#2e1c0e`, leather `#3b2612` / `#5c3d1c` / `#22150a`, gold `#c8a050` / `#f0d888` / `#6a4a1c`, text `#f4f0e0` / `#c8c0a0` / `#8a8268`. Every label is in Georgia.
+Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959` / `#eed699` / `#705537`, text `#f4f0e0` / `#c8c0a0` / `#8a8268`. Every label is in Georgia.
 
 ## How it behaves
 
@@ -86,7 +84,7 @@ Colors: wood `#2e1c0e`, leather `#3b2612` / `#5c3d1c` / `#22150a`, gold `#c8a050
 
 - **Layouts:**
   - Each is a root `column` with `titlebar: "none"`, theme `heroes`, `ui_font: "Georgia"` and `resizable: false`.
-  - Heroes' `realm` row is `resizable: true`, with a transparent 4px divider that turns `#f0d888` on hover or drag. The sidebar is pinned with `min` = `max` = 252.
+  - Heroes' `realm` row is `resizable: true`, with a transparent 4px divider that turns `#eed699` on hover or drag. The sidebar is pinned with `min` = `max` = 252.
   - The terminals are a `{ "tab": "active" }` block whose `pane.header` is the mod's `pane` role.
 - **One mod, `heroes`,** with these roles through `props.role`: `tabs`, `pane`, `rollover`, `sidebar`, `resources`, `frame` (`props.side`: top/left/right/bottom), `map` and `map-bar`.
 - **The mod's palette commands:** "Switch to Heroes layout" and "Kingdom Overview".
@@ -100,7 +98,7 @@ Colors: wood `#2e1c0e`, leather `#3b2612` / `#5c3d1c` / `#22150a`, gold `#c8a050
   - 3 towns
   - 7 resources
   - 11 buttons
-  - the wood texture
+  - leather texture, brass rivets and compass artwork
   - the map
 
 ## Watch out
@@ -111,7 +109,6 @@ Colors: wood `#2e1c0e`, leather `#3b2612` / `#5c3d1c` / `#22150a`, gold `#c8a050
   - Two Codex agents in the same folder both show the newer session's numbers.
   - Claude Code's rate limits aren't in its logs, so only Codex shows a limit.
 - **Map:** it shows only the first 5 spaces. A castle shows as many rows as fit its share of the height (at least 1).
-- **Art scaling:** keep town art at whole multiples of 64×48 (the castles are 4×) so the pixels stay sharp.
 - **Panel border:** the realm row has to stay resizable for the panel to drag. Without the sidebar's `min`/`max`, the boundary next to the sidebar would drag too.
 
 ## Done when

@@ -20,7 +20,7 @@
       },
       "window_drag": true,
       "background": {
-        "image": "mods/heroes/img/wood-tex.png",
+        "image": "mods/heroes/img/leather.jpg",
         "fit": "cover"
       },
       "content": {
@@ -35,7 +35,7 @@
       "type": "row",
       "resizable": false,
       "background": {
-        "image": "mods/heroes/img/wood-tex.png",
+        "image": "mods/heroes/img/leather.jpg",
         "fit": "cover"
       },
       "children": [
@@ -48,85 +48,24 @@
               "id": "framed",
               "type": "column",
               "resizable": false,
-              "padding": [
-                4,
-                4
-              ],
+              "padding": 2,
               "children": [
                 {
-                  "id": "frame-top",
+                  "id": "kingdom-map",
                   "type": "block",
-                  "size": {
-                    "px": 10
-                  },
                   "content": {
                     "mod": "heroes",
                     "props": {
-                      "role": "frame",
-                      "side": "top"
-                    }
-                  }
-                },
-                {
-                  "id": "frame-row",
-                  "type": "row",
-                  "resizable": false,
-                  "children": [
-                    {
-                      "id": "frame-left",
-                      "type": "block",
-                      "size": {
-                        "px": 10
-                      },
-                      "content": {
-                        "mod": "heroes",
-                        "props": {
-                          "role": "frame",
-                          "side": "left"
-                        }
-                      }
-                    },
-                    {
-                      "id": "kingdom-map",
-                      "type": "block",
-                      "content": {
-                        "mod": "heroes",
-                        "props": {
-                          "role": "map"
-                        }
-                      }
-                    },
-                    {
-                      "id": "frame-right",
-                      "type": "block",
-                      "size": {
-                        "px": 10
-                      },
-                      "content": {
-                        "mod": "heroes",
-                        "props": {
-                          "role": "frame",
-                          "side": "right"
-                        }
-                      }
-                    }
-                  ]
-                },
-                {
-                  "id": "frame-bottom",
-                  "type": "block",
-                  "size": {
-                    "px": 10
-                  },
-                  "content": {
-                    "mod": "heroes",
-                    "props": {
-                      "role": "frame",
-                      "side": "bottom"
+                      "role": "map"
                     }
                   }
                 }
-              ]
+              ],
+              "background": "#604627",
+              "border": {
+                "width": 1,
+                "color": "#fff0a5"
+              }
             },
             {
               "id": "rollover",
@@ -141,7 +80,13 @@
                 }
               }
             }
-          ]
+          ],
+          "padding": 2,
+          "background": "#c3a363",
+          "border": {
+            "width": 1,
+            "color": "#5a3b1d"
+          }
         },
         {
           "id": "sidebar",
@@ -156,7 +101,9 @@
             }
           }
         }
-      ]
+      ],
+      "padding": 3,
+      "gap": 3
     },
     {
       "id": "resources",
@@ -165,7 +112,7 @@
         "px": 34
       },
       "background": {
-        "image": "mods/heroes/img/wood-tex.png",
+        "image": "mods/heroes/img/leather.jpg",
         "fit": "cover"
       },
       "content": {
