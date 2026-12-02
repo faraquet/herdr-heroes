@@ -1,6 +1,6 @@
 # Heroes
 
-Two Herdr layouts in the style of a classic fantasy strategy game, sharing one mod. **Heroes** (`heroes`) is the adventure screen: your terminals inside a gold-framed map window, with leather panels and brass trim. Each agent is a hero with a pixel-art portrait, each space is a town, and agent counts show as resources. **Kingdom Map** (`heroes-map`) is the overview: a wooded adventure map where roads connect the spaces’ towns and mounted heroes represent live agents.
+Two Herdr layouts in the style of a classic fantasy strategy game, sharing one mod. **Heroes** (`heroes`) is the adventure screen: your terminals inside a gold-framed map window, with leather panels and brass trim. Each agent is a hero with a pixel-art portrait, and each space is a town. **Kingdom Map** (`heroes-map`) is the overview: a wooded adventure map where roads connect the spaces’ towns and mounted heroes represent live agents.
 
 ## What you see
 
@@ -21,7 +21,7 @@ From top to bottom:
   - **Side panel `panel`:** a stack of the shipped `files` and `changes` mods. It's hidden at first, 368px wide, and you can drag it between 280px and 900px.
   - **Sidebar, 252px, a fixed width:**
     - **Minimap (180px)** in a 240px gilt compass frame. It projects the same terrain, roads, towns, heroes and camera bounds as the adventure map.
-    - **Hero list:** five visible portrait slots in an 82px column. Each castle's heroes sit inside one frame, light gold `#eed699` for the active space and `#705537` for the others, so different spaces never share a frame.
+    - **Hero list:** five visible slots in an 82px column, each displaying the game’s complete 48×32 roster portrait. Each castle's heroes sit inside one frame, light gold `#eed699` for the active space and `#705537` for the others, so different spaces never share a frame.
     - **A red command panel, 81px wide, with four paired rows and full-width Next Hero and End Turn rows. Both roster columns align with its top and bottom edges.**
     - **Town list:** five visible slots in a 59px column.
     - **Hero window** for the focused agent:
@@ -29,23 +29,13 @@ From top to bottom:
       - its full title on hover and a scrollable detail list
       - Model, Context, Output, Codex rate limits, Mode, Branch, Folder, Quarters (space / tab), Marching (how long it has been working) and Session (when it started)
       - "Last orders": its last prompt
-- **Resources bar, 34px.** Each count has a resource icon:
-  - Wood: spaces
-  - Mercury: working
-  - Ore: tabs
-  - Sulfur: idle
-  - Crystal: blocked
-  - Gems: done
-  - Gold: live terminals
-
-  The clock sits beside a red date plaque aligned with the 240px hero card and compass.
 
 ### Kingdom Map (`layouts/heroes-map.json`)
 
-- **Map bar, 42px:** a "Kingdom Overview" plate, then one chip per status ("At the camp", "At the sawmill", "By the treasure", "In town") with a tooltip showing its count.
-- **Same as Heroes:** the gold frame, sidebar and resources bar. The map takes the place of the terminals inside the frame, and there is no Files/Changes panel. Click the compass frame to go back to Heroes.
+- **Map bar, 42px:** a "Kingdom Overview" plate, then one chip per status ("At the camp", "On the march", "By the treasure", "In town") with a tooltip showing its count.
+- **Same as Heroes:** the gold frame and sidebar. The map takes the place of the terminals inside the frame, and there is no Files/Changes panel. Click the compass frame to go back to Heroes.
 - Each space has a town with a gate on the road network. Together the spaces determine the size of the world. Forests, ponds and ridges occupy clear tiles outside roads and settlements.
-- Agents appear as riders near their town's sawmill, camp, treasure or well according to their live status. Hover a rider for its name and orders, or click it to focus its terminal. Click a town to select its space.
+- Working riders follow the roads between their town, sawmill, ore pit, camp, treasure and well. They pause at landmarks. Other agents hold their positions. Hover a rider for its name and orders, or click it to focus its terminal. Click a town to select its space.
 - Drag or scroll to pan, use the map bar's zoom buttons to change scale, or click the compass map to center the camera. The compass frame and Kingdom Overview button return to terminals.
 
 Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959` / `#eed699` / `#705537`, text `#f4f0e0` / `#c8c0a0` / `#8a8268`. Every label is in Georgia.
@@ -83,17 +73,16 @@ Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959
   - Each is a root `column` with `titlebar: "none"`, theme `heroes`, `ui_font: "Georgia"` and `resizable: false`.
   - Heroes' `realm` row is `resizable: true`, with a transparent 4px divider that turns `#eed699` on hover or drag. The sidebar is pinned with `min` = `max` = 252.
   - The terminals are a `{ "tab": "active" }` block whose `pane.header` is the mod's `pane` role.
-- **One mod, `heroes`,** with these roles through `props.role`: `tabs`, `pane`, `rollover`, `sidebar`, `resources`, `frame` (`props.side`: top/left/right/bottom), `map` and `map-bar`.
+- **One mod, `heroes`,** with these roles through `props.role`: `tabs`, `pane`, `rollover`, `sidebar`, `frame` (`props.side`: top/left/right/bottom), `map` and `map-bar`.
 - **The mod's palette commands:** "Switch to Heroes layout" and "Kingdom Overview".
 - **Shipped mods used:** `files`, `changes`, `new-menu`.
-- **herdr API used:** `agents`, `spaces`, `panes`, `terminals`, `focused`, `layout`, `shared`, `window`, `run`, `openOverlay`, `setAgentOrder`, `exec`, `appHome`, `home`.
+- **herdr API used:** `agents`, `spaces`, `panes`, `focused`, `layout`, `shared`, `window`, `run`, `openOverlay`, `setAgentOrder`, `exec`, `appHome`, `home`.
 - **Programs:** `python3 mods/heroes/agent_stats.py '<json>'`, run with `exec` every 5 seconds for the agent shown in the hero window.
   - **Claude Code:** it reads the tail of `~/.claude/projects/<cwd with non-alphanumerics as ->/*.jsonl`. It picks the file whose latest `ai-title` matches the terminal title. From that file it takes the model, the last request's tokens (input + cache creation + cache read), output tokens, permission mode, git branch, last prompt and first timestamp.
   - **Codex:** it reads the newest `~/.codex/sessions/*/*/*/*.jsonl` from the last 7 days whose `session_meta.cwd` matches. From it it takes the `turn_context` model and approval policy, `token_count` usage, `model_context_window` and `rate_limits`.
 - **Art** (`mods/heroes/img/`):
   - 25 original Heroes III portraits from the [hero portrait gallery](https://homm.fandom.com/wiki/Hero_portraits), distributed here from the [Heroes III wiki](https://heroes.thelazy.net/index.php/Hero_portraits). An agent’s address determines its portrait.
-  - 3 towns
-  - 7 resources
+  - Six town factions share the same adventure-map sprites across the map, tabs and town roster
   - 11 buttons
   - leather texture, brass rivets and compass artwork
   - Terrain pieces, road junctions, [adventure-map towns](https://heroes.thelazy.net/index.php/Town), and [mounted hero sprites](https://heroes.thelazy.net/index.php/Adventure_map_hero_sprites) in `img/field/`.
@@ -110,7 +99,7 @@ Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959
 ## Done when
 
 - `herdr-app check mods/heroes` passes.
-- `layout.switch {name: "heroes"}` shows the framed terminals, sidebar and resources bar. Dragging the map/panel boundary resizes the Files/Changes panel between 280px and 900px, and the sidebar stays 252px.
+- `layout.switch {name: "heroes"}` shows the framed terminals and sidebar. Dragging the map/panel boundary resizes the Files/Changes panel between 280px and 900px, and the sidebar stays 252px.
 - Focusing a Claude Code or Codex agent fills in Model and Context in the hero window within 5 seconds.
 - Switching to `heroes-map` shows a settlement per space and a rider per agent. Clicking a rider focuses that agent and returns to Heroes.
 - In the sidebar, the active space's heroes are framed in light gold, and no frame holds heroes from two spaces.

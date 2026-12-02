@@ -6,12 +6,11 @@
 //   rollover   the strip under the map: what has focus
 //   sidebar    minimap in a compass frame; hero list | buttons | town list;
 //              the hero status window: title, model, usage, branch
-//   resources  bottom bar: counts as resources, the date and clock
 //   frame      one edge of the gold frame around the map (props.side)
 // The leather behind the bars is the layout's node background
 // (img/leather.jpg); the mod draws on top of it.
 
-import { camera, clamp, worldCache } from "./world.js";
+import { camera, clamp, patrolPosition, townFactions, TRAVEL_STEP_MS, worldCache } from "./world.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import {
@@ -29,7 +28,6 @@ import {
   setShared,
   shared,
   spaces,
-  terminals,
   window,
 } from "herdr";
 
@@ -60,7 +58,6 @@ const C = {
 };
 const SERIF = "Georgia";
 const HEROES = 25;
-const TOWNS = ["castle", "tower", "forest"];
 const SIDEBAR_WIDTH = 240;
 const ROSTER_ROWS = 5;
 const TAB_MAX_W = 260;
@@ -183,19 +180,12 @@ function hireHero() {
   openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
 }
 
-function townThumb(index, w, h) {
-  return div()
-    .w(w)
-    .h(h)
-    .flex_none()
-    .overflow_hidden()
-    .bg(C.slot)
-    .child(
-      image(`${A}/town-view-${TOWNS[index % TOWNS.length]}.png`)
-        .w(w)
-        .h((w * 3) / 4)
-        .mt(-(((w * 3) / 4 - h) / 2)),
-    );
+function townImage(faction) {
+  return image(`${FIELD}/town-${faction}.png`).size_full();
+}
+
+function townThumb(faction, w, h) {
+  return div().w(w).h(h).flex_none().bg(C.slot).child(townImage(faction));
 }
 
 function findNode(node, id) {
@@ -254,11 +244,8 @@ class Tabs {
     const body = findNode(root, "panel-body");
     const enabled = shared("workspace.panels") ?? ["files", "changes"];
     const all = spaces();
-    const spaceIndex = Math.max(
-      0,
-      all.findIndex((s) => s.active),
-    );
-    const space = all[spaceIndex];
+    const space = all.find((s) => s.active) ?? all[0];
+    const faction = townFactions(all).get(space?.id)?.[0] ?? "castle";
     const tabs = space?.tabs ?? [];
     const crew = agents();
     const rule = (light) =>
@@ -292,7 +279,7 @@ class Tabs {
                 .tooltip("Next kingdom")
                 .on_mouse_down("left", stop)
                 .on_click(() => run("space.next", {}))
-                .child(townThumb(spaceIndex, 36, 24))
+                .child(townThumb(faction, 36, 24))
                 .child(
                   div()
                     .font_family(SERIF)
@@ -336,7 +323,7 @@ class Tabs {
                       .child(
                         lead
                           ? portrait(lead.address, 22)
-                          : townThumb(spaceIndex, 28, 22).ml(-3),
+                          : townThumb(faction, 28, 22).ml(-3),
                       ),
                   )
                   .when(Boolean(t.status), (el) =>
@@ -622,6 +609,7 @@ class Rollover {
 
 class Sidebar {
   init(_props, cx) {
+    watchPatrol(cx);
     this.height = 800;
     this.world = worldCache();
     this.heroTop = 0;
@@ -671,7 +659,7 @@ class Sidebar {
             .h_full()
             .relative()
             .overflow_hidden()
-            .child(portrait(a.address, 74).mt(-13))
+            .child(image(`${A}/small/hero-${heroIndex(a.address)}.png`).size_full())
             .when(Boolean(a.program?.icon), (el) =>
               el.child(
                 div()
@@ -700,7 +688,7 @@ class Sidebar {
     );
   }
 
-  townSlot(s, i) {
+  townSlot(s, faction) {
     return bevel(
       div()
         .id(`town-${s.id}`)
@@ -714,10 +702,7 @@ class Sidebar {
           `${s.name}${s.branch ? ` · ${s.branch}` : ""} · ${s.tabs.length} tabs`,
         )
         .on_click(() => run("space.select", { id: s.id }))
-        .child(
-          image(`${A}/town-view-${TOWNS[i % TOWNS.length]}.png`)
-            .size_full(),
-        )
+        .child(townImage(faction))
         .when(Boolean(s.status), (el) =>
           el.child(
             pulse(
@@ -775,6 +760,7 @@ class Sidebar {
     const active = all.find((s) => s.active)?.id;
     const world = this.world(all, crew);
     const view = mapView(world, active, shared("heroes.map.size") ?? DEFAULT_VIEW);
+    const step = Math.floor(Date.now() / TRAVEL_STEP_MS);
     const sx = MINI/world.w, sy = MINI/world.h;
     const terrain = [];
     const colors = ["#345729", "#193e20", "#295c70", "#706d54", "#a18a5b"];
@@ -814,15 +800,16 @@ class Sidebar {
             run("space.select", { id:t.space });
           }), t.gateX*sx-3,t.gateY*sy-3,7,6),
       ))
-      .children(world.heroes.map(a =>
-        placed(div().id(`mini-agent-${a.agent}`).bg(statusColor(a.status))
+      .children(world.heroes.map(hero => {
+        const a = patrolPosition(hero, step);
+        return travel(placed(div().id(`mini-agent-${a.agent}`).bg(statusColor(a.status))
           .tooltip(agentName(crew.find(hero => hero.address === a.agent)))
           .on_mouse_down("left", stop)
           .on_click((_e,cx) => {
             cx.stop_propagation();
             run("agent.focus", { terminal:a.agent });
-          }), a.x*sx-2,a.y*sy-2,4,4),
-      ));
+          }), a.x*sx-2,a.y*sy-2,4,4), hero);
+      }));
   }
 
   statusWindow(hero) {
@@ -986,6 +973,7 @@ class Sidebar {
     const selected = focused()?.agent;
     const hero = list.find((a) => a.address === selected) ?? list[0];
     const all = spaces();
+    const factions = townFactions(all);
     const activeSpace = all.find((s) => s.active)?.id;
     const toolbarHeight = Math.min(248, Math.max(184, this.height - 380));
 
@@ -1046,7 +1034,7 @@ class Sidebar {
               ))
               .child(grid)
               .child(this.rosterColumn(all, this.townTop, (n) => { this.townTop = n; },
-                "towns", 59, (space, i) => this.townSlot(space, i),
+                "towns", 59, (space) => this.townSlot(space, factions.get(space.id)[0]),
               )),
           ),
       )
@@ -1063,117 +1051,25 @@ class Sidebar {
   }
 }
 
-const RESOURCES = [
-  ["wood", "Kingdoms (spaces)", () => spaces().length],
-  [
-    "mercury",
-    "Heroes on the march (working)",
-    () => agents().filter((a) => a.status === "working").length,
-  ],
-  ["ore", "Tabs", () => spaces().reduce((n, s) => n + s.tabs.length, 0)],
-  [
-    "sulfur",
-    "Heroes resting (idle)",
-    () => agents().filter((a) => a.status === "idle").length,
-  ],
-  [
-    "crystal",
-    "Heroes awaiting orders (blocked)",
-    () => agents().filter((a) => a.status === "blocked").length,
-  ],
-  [
-    "gems",
-    "Victories (done)",
-    () => agents().filter((a) => a.status === "done").length,
-  ],
-  [
-    "gold",
-    "Live terminals",
-    () => terminals().filter((t) => t.state === "live").length,
-  ],
-];
-
-class Resources {
-  init(_p, cx) {
-    this.now = new Date();
-    cx.timer.every(20000, (cx) => {
-      const now = new Date();
-      if (now.getMinutes() !== this.now.getMinutes()) {
-        this.now = now;
-        cx.notify();
-      }
-    });
-  }
-
-  render() {
-    const d = this.now;
-    const day = ((d.getDay() + 6) % 7) + 1;
-    const week = Math.floor((d.getDate() - 1) / 7) + 1;
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    return h_flex()
-      .size_full()
-      .items_center()
-      .pl(6)
-      .pr(9)
-      .gap(1)
-      .border_t(2)
-      .border_color(C.gold)
-      .children(
-        RESOURCES.map(([key, tip, count]) =>
-          h_flex()
-            .id(`res-${key}`)
-            .flex_1()
-            .min_w(0)
-            .justify_center()
-            .h(24)
-            .px(6)
-            .items_center()
-            .gap(10)
-            .bg("#38271ccc")
-            .border_1()
-            .border_color(C.goldDark)
-            .tooltip(tip)
-            .child(image(`${A}/resource-${key}.png`).w(27).h(20).flex_none())
-            .child(
-              div()
-                .font_family(SERIF)
-                .text_size(13)
-                .text_color(C.white)
-                .child(String(count())),
-            ),
-        ),
-      )
-      .child(
-        div()
-          .h(24)
-          .px(10)
-          .flex()
-          .items_center()
-          .bg("#38271ccc")
-          .border_1()
-          .border_color(C.goldDark)
-          .font_family(SERIF)
-          .text_size(13)
-          .text_color(C.muted)
-          .child(time),
-      )
-      .child(
-        div().w(SIDEBAR_WIDTH).h(28).flex_none().relative()
-          .child(image(`${A}/calendar.png`).size_full())
-          .child(
-            div().absolute().inset_0().flex().items_center().justify_center()
-              .font_family(SERIF).text_size(14).text_color(C.white)
-              .child(`Month: ${d.getMonth() + 1}, Week: ${week}, Day: ${day}`),
-          ),
-      );
-  }
-}
-
 const FIELD = `${A}/field`;
 const DEFAULT_VIEW = { width: 1200, height: 700 };
 const PLACES = {
-  idle: "In town", working: "At the sawmill", done: "By the treasure", blocked: "At the camp",
+  idle: "In town", working: "On the march", done: "By the treasure", blocked: "At the camp",
 };
+
+function watchPatrol(cx) {
+  const tick = (cx) => {
+    if (window()?.visible !== false && agents().some((a) => a.status === "working")) cx.notify();
+    cx.timer.after(TRAVEL_STEP_MS - Date.now() % TRAVEL_STEP_MS + 5, tick);
+  };
+  cx.timer.after(TRAVEL_STEP_MS - Date.now() % TRAVEL_STEP_MS + 5, tick);
+}
+
+function travel(el, hero) {
+  if (!hero.patrol) return el;
+  const leg = { duration: TRAVEL_STEP_MS, easing: "linear" };
+  return el.transition("left", leg).transition("top", leg);
+}
 
 function mapView(world, active, size, center) {
   const saved = center ?? shared("heroes.map.center");
@@ -1187,7 +1083,8 @@ function placed(el, x, y, w, h) {
 }
 
 class KingdomMap {
-  init() {
+  init(_props, cx) {
+    watchPatrol(cx);
     this.world = worldCache();
     this.size = DEFAULT_VIEW;
     this.drag = null;
@@ -1221,7 +1118,9 @@ class KingdomMap {
     }
     const bySpace = new Map(all.map((s) => [s.id, s]));
     const byAddress = new Map(crew.map((a) => [a.address, a]));
-    for (const o of world.objects) {
+    const step = Math.floor(Date.now() / TRAVEL_STEP_MS);
+    const objects = world.objects.map((o) => patrolPosition(o, step)).sort((a, b) => a.y - b.y);
+    for (const o of objects) {
       const left = o.x - o.width/2, top = o.y - o.height;
       if (left > x+w || left+o.width < x || top > y+h || o.y+1 < y) continue;
       let el;
@@ -1241,7 +1140,7 @@ class KingdomMap {
       } else if (o.agent) {
         const a = byAddress.get(o.agent);
         const rider = ["knight", "ranger", "wizard"][heroIndex(a.address) % 3];
-        const file = a.status === "working" ? `${rider}-ride.gif` : `${rider}.png`;
+        const file = o.direction ? `${rider}-${o.direction}.gif` : `${rider}.png`;
         el = div().id(`map-agent-${a.address}`).cursor_pointer()
           .tooltip(`${agentName(a)} · ${a.space_name} · ${ORDERS[a.status] ?? a.status}`)
           .on_mouse_down("left", stop)
@@ -1255,7 +1154,7 @@ class KingdomMap {
       } else {
         el = image(`${FIELD}/${o.art}.png`);
       }
-      layers.push(stamp(el,left,top,o.width,o.height));
+      layers.push(travel(stamp(el, left, top, o.width, o.height), o));
     }
     return div().id("kingdom-map").size_full().relative().overflow_hidden().bg("#30452a")
       .when(this.drag, (el) => el.cursor_grabbing()).when(!this.drag, (el) => el.cursor_grab())
@@ -1442,7 +1341,6 @@ const ROLES = {
   pane: PaneHeader,
   rollover: Rollover,
   sidebar: Sidebar,
-  resources: Resources,
 };
 
 export default class Heroes extends View {

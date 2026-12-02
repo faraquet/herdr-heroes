@@ -104,23 +104,6 @@
       ],
       "padding": 3,
       "gap": 3
-    },
-    {
-      "id": "resources",
-      "type": "block",
-      "size": {
-        "px": 34
-      },
-      "background": {
-        "image": "mods/heroes/img/leather.jpg",
-        "fit": "cover"
-      },
-      "content": {
-        "mod": "heroes",
-        "props": {
-          "role": "resources"
-        }
-      }
     }
   ]
 }

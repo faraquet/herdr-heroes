@@ -5,9 +5,15 @@ const FACTIONS = [
   ["dungeon", 166, 165, 0.59], ["fortress", 150, 148, 0.56],
 ];
 
+export function townFactions(spaces) {
+  const ordered = [...spaces].sort((a, b) => a.id.localeCompare(b.id));
+  return new Map(ordered.map((s, i) => [s.id, FACTIONS[i % FACTIONS.length]]));
+}
+
 const SITES = {
   idle:    { dx: -2, dy: 2, art: "well",    w: 0.85, h: 0.95 },
   working: { dx:  5, dy: 1, art: "village", w: 2.65, h: 1.60 },
+  mine:    { dx: -5, dy: 1, art: "ore-pit", w: 2.5, h: 1.64 },
   blocked: { dx: -5, dy: 5, art: "camp",    w: 1.80, h: 1.00 },
   done:    { dx:  3, dy: 6, art: "chest",   w: 0.82, h: 0.78 },
 };
@@ -36,6 +42,35 @@ function vertical(roads, w, x, y, end) {
   }
 }
 
+export const TRAVEL_STEP_MS = 1200;
+
+function visitLandmark(roads, width, patrol, points) {
+  const trail = [{ x: points[0][0], y: points[0][1] }];
+  for (const [endX, endY] of points.slice(1)) {
+    let { x, y } = trail[trail.length - 1];
+    if (x === endX) vertical(roads, width, x, y, endY);
+    else horizontal(roads, width, x, y, endX);
+    while (x !== endX || y !== endY) {
+      x += Math.sign(endX - x);
+      y += Math.sign(endY - y);
+      trail.push({ x, y });
+    }
+  }
+  patrol.push(...trail, trail[trail.length - 1], ...trail.slice(0, -1).reverse());
+}
+
+export function patrolPosition(hero, step) {
+  if (!hero.patrol) return hero;
+  const route = hero.patrol;
+  const index = (step + hero.phase) % route.length;
+  const next = route[index];
+  const prev = route[(index + route.length - 1) % route.length];
+  let direction;
+  if (next.x !== prev.x) direction = next.x > prev.x ? "ride" : "west";
+  else if (next.y !== prev.y) direction = next.y > prev.y ? "south" : "north";
+  return { ...hero, x: next.x + .5, y: next.y + .58, direction };
+}
+
 export function buildWorld(spaces, agents) {
   const crews = new Map(spaces.map((s) => [s.id, []]));
   for (const a of agents) crews.get(a.space)?.push(a);
@@ -59,18 +94,20 @@ export function buildWorld(spaces, agents) {
     if (!extra.agent) mark(occupied, x - width / 2, y - height, width, height + 0.3, 1);
     return o;
   }
-  const ordered = [...spaces].sort((a, b) => a.id.localeCompare(b.id));
-  for (const [i, space] of ordered.entries()) {
+  const factions = townFactions(spaces);
+  let i = -1;
+  for (const [spaceId, factionInfo] of factions) {
+    i++;
     const row = Math.floor(i / cols);
     const col = i % cols;
     const x = Math.floor((w - cols * DISTRICT) / 2) + col * DISTRICT + 8;
     const y = row * districtHeight + 7 + (i * 2 % 3);
-    const [faction, sw, sh, gate] = FACTIONS[i % FACTIONS.length];
+    const [faction, sw, sh, gate] = factionInfo;
     const width = sw / 32;
     const town = object("town-" + faction, x + .5 - (gate - .5) * width, y + .65, width, sh / 32,
-      { space: space.id, gateX: x + .5, gateY: y + .5 });
+      { space: spaceId, gateX: x + .5, gateY: y + .5 });
     towns.push(town);
-    const crew = crews.get(space.id).sort((a, b) => a.address.localeCompare(b.address));
+    const crew = crews.get(spaceId).sort((a, b) => a.address.localeCompare(b.address));
     const trunkY = row * districtHeight + 11;
     vertical(roads, w, x, y, trunkY);
     if (col) {
@@ -88,14 +125,14 @@ export function buildWorld(spaces, agents) {
       horizontal(roads, w, bypass, trunkY - districtHeight, x);
     }
     const taken = new Set();
+    const patrol = [];
     for (const [status, site] of Object.entries(SITES)) {
       const sx = x + site.dx, sy = y + site.dy;
       const junctionY = status === "working" ? y + 3 : Math.min(sy, trunkY);
       const junctionX = status === "idle" ? sx : x + Math.sign(site.dx) * 3;
-      vertical(roads, w, x, y, junctionY);
-      horizontal(roads, w, x, junctionY, junctionX);
-      vertical(roads, w, junctionX, junctionY, sy);
-      horizontal(roads, w, junctionX, sy, sx);
+      visitLandmark(roads, w, patrol, [
+        [x, y], [x, junctionY], [junctionX, junctionY], [junctionX, sy], [sx, sy],
+      ]);
       object(site.art, sx + .5, sy + .48, site.w, site.h);
       taken.add(sy * w + sx);
     }
@@ -114,6 +151,12 @@ export function buildWorld(spaces, agents) {
       taken.add(best.key);
       const hero = object("knight", best.x + .5, best.y + .85, 1.70, 1.67,
         { agent: a.address, status: a.status });
+      if (a.status === "working") {
+        hero.patrol = patrol;
+        let seed = 7;
+        for (const c of a.address) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
+        hero.phase = seed % patrol.length;
+      }
       heroes.push(hero);
     }
   }
