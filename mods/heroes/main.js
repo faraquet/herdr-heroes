@@ -10,7 +10,7 @@
 // The leather behind the bars is the layout's node background
 // (img/leather.jpg); the mod draws on top of it.
 
-import { camera, clamp, patrolPosition, townFactions, TRAVEL_STEP_MS, worldCache } from "./world.js";
+import { camera, clamp, patrolPosition, townFactions, TRAVEL_STEP_MS, updatePatrolClocks, worldCache } from "./world.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import {
@@ -81,6 +81,11 @@ function portrait(address, size) {
     .w(size)
     .h(size)
     .flex_none();
+}
+
+function openAgent(address) {
+  run("agent.focus", { terminal: address });
+  if (shared("layout") === "heroes-map") run("layout.switch", { name: "heroes" });
 }
 
 function statusColor(s) {
@@ -632,7 +637,7 @@ class Sidebar {
         .tooltip(
           `${agentName(a)} · ${a.space_name} / ${a.tab_name} · ${ORDERS[a.status] ?? a.status}`,
         )
-        .on_click(() => run("agent.focus", { terminal: a.address }))
+        .on_click(() => openAgent(a.address))
         .child(
           v_flex()
             .w(4)
@@ -760,7 +765,7 @@ class Sidebar {
     const active = all.find((s) => s.active)?.id;
     const world = this.world(all, crew);
     const view = mapView(world, active, shared("heroes.map.size") ?? DEFAULT_VIEW);
-    const step = Math.floor(Date.now() / TRAVEL_STEP_MS);
+    const position = mapPatrol(crew);
     const sx = MINI/world.w, sy = MINI/world.h;
     const terrain = [];
     const colors = ["#345729", "#193e20", "#295c70", "#706d54", "#a18a5b"];
@@ -801,14 +806,14 @@ class Sidebar {
           }), t.gateX*sx-3,t.gateY*sy-3,7,6),
       ))
       .children(world.heroes.map(hero => {
-        const a = patrolPosition(hero, step);
-        return travel(placed(div().id(`mini-agent-${a.agent}`).bg(statusColor(a.status))
+        const a = position(hero);
+        return travel(placed(div().id(`mini-agent-${a.agent}`).bg(flagColor(a.status))
           .tooltip(agentName(crew.find(hero => hero.address === a.agent)))
           .on_mouse_down("left", stop)
           .on_click((_e,cx) => {
             cx.stop_propagation();
-            run("agent.focus", { terminal:a.agent });
-          }), a.x*sx-2,a.y*sy-2,4,4), hero);
+            openAgent(a.agent);
+          }), a.x*sx-2,a.y*sy-2,4,4), a);
       }));
   }
 
@@ -1054,7 +1059,7 @@ class Sidebar {
 const FIELD = `${A}/field`;
 const DEFAULT_VIEW = { width: 1200, height: 700 };
 const PLACES = {
-  idle: "In town", working: "On the march", done: "By the treasure", blocked: "At the camp",
+  idle: "In town", working: "On the march", done: "By the treasure", blocked: "Awaits reply",
 };
 
 function watchPatrol(cx) {
@@ -1065,9 +1070,21 @@ function watchPatrol(cx) {
   cx.timer.after(TRAVEL_STEP_MS - Date.now() % TRAVEL_STEP_MS + 5, tick);
 }
 
+function mapPatrol(crew) {
+  const time = Date.now() / TRAVEL_STEP_MS;
+  const previous = shared("heroes.patrol.clocks") ?? {};
+  const clocks = updatePatrolClocks(crew, previous, time);
+  if (clocks !== previous) setShared("heroes.patrol.clocks", clocks);
+  return (hero) => patrolPosition(hero, time, clocks);
+}
+
+function flagColor(status) {
+  return status === "blocked" ? C.blocked : C.move;
+}
+
 function travel(el, hero) {
-  if (!hero.patrol) return el;
-  const leg = { duration: TRAVEL_STEP_MS, easing: "linear" };
+  if (!hero.travelMs) return el;
+  const leg = { duration: hero.travelMs, easing: "linear" };
   return el.transition("left", leg).transition("top", leg);
 }
 
@@ -1118,8 +1135,8 @@ class KingdomMap {
     }
     const bySpace = new Map(all.map((s) => [s.id, s]));
     const byAddress = new Map(crew.map((a) => [a.address, a]));
-    const step = Math.floor(Date.now() / TRAVEL_STEP_MS);
-    const objects = world.objects.map((o) => patrolPosition(o, step)).sort((a, b) => a.y - b.y);
+    const position = mapPatrol(crew);
+    const objects = world.objects.map(position).sort((a, b) => a.y - b.y);
     for (const o of objects) {
       const left = o.x - o.width/2, top = o.y - o.height;
       if (left > x+w || left+o.width < x || top > y+h || o.y+1 < y) continue;
@@ -1140,17 +1157,14 @@ class KingdomMap {
       } else if (o.agent) {
         const a = byAddress.get(o.agent);
         const rider = ["knight", "ranger", "wizard"][heroIndex(a.address) % 3];
-        const file = o.direction ? `${rider}-${o.direction}.gif` : `${rider}.png`;
+        const file = o.direction
+          ? `${rider}-${o.direction}.gif`
+          : `${rider}${a.status === "blocked" ? "-waiting" : ""}.png`;
         el = div().id(`map-agent-${a.address}`).cursor_pointer()
           .tooltip(`${agentName(a)} · ${a.space_name} · ${ORDERS[a.status] ?? a.status}`)
           .on_mouse_down("left", stop)
-          .on_click(() => {
-            run("agent.focus", { terminal: a.address });
-            run("layout.switch", { name: "heroes" });
-          })
-          .child(image(`${FIELD}/${file}`).size_full())
-          .child(pulse(div().absolute().left(2).top(2).w(11).h(6)
-            .bg(statusColor(a.status)).border_1().border_color(C.woodDark), a.status));
+          .on_click(() => openAgent(a.address))
+          .child(image(`${FIELD}/${file}`).size_full());
       } else {
         el = image(`${FIELD}/${o.art}.png`);
       }
@@ -1223,7 +1237,7 @@ class MapBar {
                 .rounded(9)
                 .border_1()
                 .border_color("#000")
-                .bg(statusColor(st)),
+                .bg(flagColor(st)),
               st,
             ),
           )

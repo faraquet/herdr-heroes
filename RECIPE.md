@@ -32,10 +32,10 @@ From top to bottom:
 
 ### Kingdom Map (`layouts/heroes-map.json`)
 
-- **Map bar, 42px:** a "Kingdom Overview" plate, then one chip per status ("At the camp", "On the march", "By the treasure", "In town") with a tooltip showing its count.
+- **Map bar, 42px:** a "Kingdom Overview" plate, then one chip per status ("Awaits reply", "On the march", "By the treasure", "In town") with a tooltip showing its count.
 - **Same as Heroes:** the gold frame and sidebar. The map takes the place of the terminals inside the frame, and there is no Files/Changes panel. Click the compass frame to go back to Heroes.
 - Each space has a town with a gate on the road network. Together the spaces determine the size of the world. Forests, ponds and ridges occupy clear tiles outside roads and settlements.
-- Working riders follow the roads between their town, sawmill, ore pit, camp, treasure and well. They pause at landmarks. Other agents hold their positions. Hover a rider for its name and orders, or click it to focus its terminal. Click a town to select its space.
+- Working riders follow the roads between their town, sawmill, ore pit, camp, treasure and well. They pause at landmarks. A rider stops in place when its agent waits for input and resumes from that spot when work continues. Its flag and compass marker are red while Herdr reports `blocked` and green otherwise. Hover a rider for its name and orders, or click it to focus its terminal. Click a town to select its space.
 - Drag or scroll to pan, use the map bar's zoom buttons to change scale, or click the compass map to center the camera. The compass frame and Kingdom Overview button return to terminals.
 
 Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959` / `#eed699` / `#705537`, text `#f4f0e0` / `#c8c0a0` / `#8a8268`. Every label is in Georgia.

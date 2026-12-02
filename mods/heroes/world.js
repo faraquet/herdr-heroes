@@ -59,16 +59,64 @@ function visitLandmark(roads, width, patrol, points) {
   patrol.push(...trail, trail[trail.length - 1], ...trail.slice(0, -1).reverse());
 }
 
-export function patrolPosition(hero, step) {
-  if (!hero.patrol) return hero;
+function routeTime(clock, time) {
+  if (!clock) return time - 1;
+  if (clock.resumed === undefined) return clock.position;
+  const nextTick = Math.floor(clock.resumed) + 1;
+  const nextTile = Math.floor(clock.position) + 1;
+  if (time >= nextTick) return nextTile + time - nextTick;
+  const fraction = (time - clock.resumed) / (nextTick - clock.resumed);
+  return clock.position + fraction * (nextTile - clock.position);
+}
+
+export function updatePatrolClocks(agents, previous, time) {
+  const clocks = { ...previous };
+  const active = new Set();
+  let changed = false;
+  for (const agent of agents) {
+    const key = agent.address;
+    active.add(key);
+    const clock = previous[key];
+    const stopped = clock !== undefined && clock.resumed === undefined;
+    if (agent.status !== "working" && !stopped) {
+      clocks[key] = { position: routeTime(clock, time) };
+      changed = true;
+    } else if (agent.status === "working" && stopped) {
+      clocks[key] = { position: clock.position, resumed: time };
+      changed = true;
+    }
+  }
+  for (const key of Object.keys(previous)) {
+    if (!active.has(key)) {
+      delete clocks[key];
+      changed = true;
+    }
+  }
+  return changed ? clocks : previous;
+}
+
+export function patrolPosition(hero, time, clocks) {
+  if (!hero.agent) return hero;
+  const moving = hero.status === "working";
+  const position = routeTime(clocks[hero.agent], time);
+  const step = moving ? Math.floor(position) + 1 : position;
+  const whole = Math.floor(step);
   const route = hero.patrol;
-  const index = (step + hero.phase) % route.length;
-  const next = route[index];
-  const prev = route[(index + route.length - 1) % route.length];
+  const index = ((whole + hero.phase) % route.length + route.length) % route.length;
+  const tile = route[index];
+  const after = route[(index + 1) % route.length];
+  const fraction = step - whole;
   let direction;
-  if (next.x !== prev.x) direction = next.x > prev.x ? "ride" : "west";
-  else if (next.y !== prev.y) direction = next.y > prev.y ? "south" : "north";
-  return { ...hero, x: next.x + .5, y: next.y + .58, direction };
+  if (moving) {
+    const before = route[(index + route.length - 1) % route.length];
+    if (tile.x !== before.x) direction = tile.x > before.x ? "ride" : "west";
+    else if (tile.y !== before.y) direction = tile.y > before.y ? "south" : "north";
+  }
+  return { ...hero, direction,
+    x: tile.x + fraction * (after.x - tile.x) + .5,
+    y: tile.y + fraction * (after.y - tile.y) + .58,
+    travelMs: moving ? Math.max(1, Math.round((1 - (time % 1)) * TRAVEL_STEP_MS)) : 0,
+  };
 }
 
 export function buildWorld(spaces, agents) {
@@ -151,12 +199,10 @@ export function buildWorld(spaces, agents) {
       taken.add(best.key);
       const hero = object("knight", best.x + .5, best.y + .85, 1.70, 1.67,
         { agent: a.address, status: a.status });
-      if (a.status === "working") {
-        hero.patrol = patrol;
-        let seed = 7;
-        for (const c of a.address) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
-        hero.phase = seed % patrol.length;
-      }
+      hero.patrol = patrol;
+      let seed = 7;
+      for (const c of a.address) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
+      hero.phase = seed % patrol.length;
       heroes.push(hero);
     }
   }
