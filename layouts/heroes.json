@@ -1,0 +1,255 @@
+{
+  "id": "root",
+  "type": "column",
+  "titlebar": "none",
+  "traffic_lights": [
+    14,
+    14
+  ],
+  "theme": "heroes",
+  "ui_font": "Georgia",
+  "background": "#2e1c0e",
+  "terminal_padding": [
+    10,
+    8
+  ],
+  "resizable": false,
+  "children": [
+    {
+      "id": "title",
+      "type": "block",
+      "size": {
+        "px": 42
+      },
+      "window_drag": true,
+      "background": {
+        "image": "mods/heroes/img/wood-tex.png",
+        "fit": "cover"
+      },
+      "content": {
+        "mod": "heroes",
+        "props": {
+          "role": "tabs"
+        }
+      }
+    },
+    {
+      "id": "realm",
+      "type": "row",
+      "resizable": true,
+      "background": {
+        "image": "mods/heroes/img/wood-tex.png",
+        "fit": "cover"
+      },
+      "children": [
+        {
+          "id": "map",
+          "type": "column",
+          "resizable": false,
+          "children": [
+            {
+              "id": "framed",
+              "type": "column",
+              "resizable": false,
+              "padding": [
+                4,
+                4
+              ],
+              "children": [
+                {
+                  "id": "frame-top",
+                  "type": "block",
+                  "size": {
+                    "px": 10
+                  },
+                  "content": {
+                    "mod": "heroes",
+                    "props": {
+                      "role": "frame",
+                      "side": "top"
+                    }
+                  }
+                },
+                {
+                  "id": "frame-row",
+                  "type": "row",
+                  "resizable": false,
+                  "children": [
+                    {
+                      "id": "frame-left",
+                      "type": "block",
+                      "size": {
+                        "px": 10
+                      },
+                      "content": {
+                        "mod": "heroes",
+                        "props": {
+                          "role": "frame",
+                          "side": "left"
+                        }
+                      }
+                    },
+                    {
+                      "id": "main",
+                      "type": "block",
+                      "padding": 4,
+                      "content": {
+                        "tab": "active",
+                        "pane": {
+                          "gap": 6,
+                          "radius": 0,
+                          "background": "background",
+                          "lone": true,
+                          "veil": 0.25,
+                          "border": {
+                            "width": 1,
+                            "color": "#8a6a30"
+                          },
+                          "focus": {
+                            "width": 1,
+                            "color": "#f0d888"
+                          },
+                          "header": {
+                            "content": {
+                              "mod": "heroes",
+                              "props": {
+                                "role": "pane"
+                              }
+                            },
+                            "height": 32,
+                            "position": "top",
+                            "reveal": "always"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "frame-right",
+                      "type": "block",
+                      "size": {
+                        "px": 10
+                      },
+                      "content": {
+                        "mod": "heroes",
+                        "props": {
+                          "role": "frame",
+                          "side": "right"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "frame-bottom",
+                  "type": "block",
+                  "size": {
+                    "px": 10
+                  },
+                  "content": {
+                    "mod": "heroes",
+                    "props": {
+                      "role": "frame",
+                      "side": "bottom"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "rollover",
+              "type": "block",
+              "size": {
+                "px": 24
+              },
+              "content": {
+                "mod": "heroes",
+                "props": {
+                  "role": "rollover"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel",
+          "type": "column",
+          "hidden": true,
+          "size": {
+            "px": 368
+          },
+          "min": 280,
+          "max": 900,
+          "padding": [
+            6,
+            0
+          ],
+          "children": [
+            {
+              "id": "panel-body",
+              "type": "stack",
+              "active": "changes",
+              "border": {
+                "width": 2,
+                "color": "#8a6a30"
+              },
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "files"
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "changes"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sidebar",
+          "type": "block",
+          "size": {
+            "px": 252
+          },
+          "content": {
+            "mod": "heroes",
+            "props": {
+              "role": "sidebar"
+            }
+          },
+          "min": 252,
+          "max": 252
+        }
+      ],
+      "divider": {
+        "width": 4,
+        "color": "#00000000",
+        "hover": "#f0d888",
+        "active": "#f0d888"
+      }
+    },
+    {
+      "id": "resources",
+      "type": "block",
+      "size": {
+        "px": 34
+      },
+      "background": {
+        "image": "mods/heroes/img/wood-tex.png",
+        "fit": "cover"
+      },
+      "content": {
+        "mod": "heroes",
+        "props": {
+          "role": "resources"
+        }
+      }
+    }
+  ]
+}

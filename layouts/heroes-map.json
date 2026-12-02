@@ -1,0 +1,178 @@
+{
+  "id": "root",
+  "type": "column",
+  "titlebar": "none",
+  "traffic_lights": [
+    14,
+    14
+  ],
+  "theme": "heroes",
+  "ui_font": "Georgia",
+  "background": "#2e1c0e",
+  "resizable": false,
+  "children": [
+    {
+      "id": "map-bar",
+      "type": "block",
+      "size": {
+        "px": 42
+      },
+      "window_drag": true,
+      "background": {
+        "image": "mods/heroes/img/wood-tex.png",
+        "fit": "cover"
+      },
+      "content": {
+        "mod": "heroes",
+        "props": {
+          "role": "map-bar"
+        }
+      }
+    },
+    {
+      "id": "realm",
+      "type": "row",
+      "resizable": false,
+      "background": {
+        "image": "mods/heroes/img/wood-tex.png",
+        "fit": "cover"
+      },
+      "children": [
+        {
+          "id": "map",
+          "type": "column",
+          "resizable": false,
+          "children": [
+            {
+              "id": "framed",
+              "type": "column",
+              "resizable": false,
+              "padding": [
+                4,
+                4
+              ],
+              "children": [
+                {
+                  "id": "frame-top",
+                  "type": "block",
+                  "size": {
+                    "px": 10
+                  },
+                  "content": {
+                    "mod": "heroes",
+                    "props": {
+                      "role": "frame",
+                      "side": "top"
+                    }
+                  }
+                },
+                {
+                  "id": "frame-row",
+                  "type": "row",
+                  "resizable": false,
+                  "children": [
+                    {
+                      "id": "frame-left",
+                      "type": "block",
+                      "size": {
+                        "px": 10
+                      },
+                      "content": {
+                        "mod": "heroes",
+                        "props": {
+                          "role": "frame",
+                          "side": "left"
+                        }
+                      }
+                    },
+                    {
+                      "id": "kingdom-map",
+                      "type": "block",
+                      "content": {
+                        "mod": "heroes",
+                        "props": {
+                          "role": "map"
+                        }
+                      }
+                    },
+                    {
+                      "id": "frame-right",
+                      "type": "block",
+                      "size": {
+                        "px": 10
+                      },
+                      "content": {
+                        "mod": "heroes",
+                        "props": {
+                          "role": "frame",
+                          "side": "right"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "frame-bottom",
+                  "type": "block",
+                  "size": {
+                    "px": 10
+                  },
+                  "content": {
+                    "mod": "heroes",
+                    "props": {
+                      "role": "frame",
+                      "side": "bottom"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "rollover",
+              "type": "block",
+              "size": {
+                "px": 24
+              },
+              "content": {
+                "mod": "heroes",
+                "props": {
+                  "role": "rollover"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "sidebar",
+          "type": "block",
+          "size": {
+            "px": 252
+          },
+          "content": {
+            "mod": "heroes",
+            "props": {
+              "role": "sidebar"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "resources",
+      "type": "block",
+      "size": {
+        "px": 34
+      },
+      "background": {
+        "image": "mods/heroes/img/wood-tex.png",
+        "fit": "cover"
+      },
+      "content": {
+        "mod": "heroes",
+        "props": {
+          "role": "resources"
+        }
+      }
+    }
+  ]
+}

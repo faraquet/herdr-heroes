@@ -1,0 +1,18 @@
+{
+  "title": "Heroes",
+  "place": "none",
+  "palette": [
+    {
+      "title": "Switch to Heroes layout",
+      "command": "layout.switch",
+      "args": { "name": "heroes" },
+      "words": "might magic homm adventure map castle"
+    },
+    {
+      "title": "Kingdom Overview (heroes on the map)",
+      "command": "layout.switch",
+      "args": { "name": "heroes-map" },
+      "words": "might magic homm agents board map kingdom"
+    }
+  ]
+}
