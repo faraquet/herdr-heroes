@@ -358,27 +358,19 @@ class Tabs {
             bevel(
               h_flex()
                 .id("tab-agent")
-                .h(28)
-                .pl(2)
-                .pr(10)
-                .gap(6)
+                .size(28)
                 .items_center()
+                .justify_center()
                 .flex_none()
                 .bg(C.teal)
+                .text_size(20)
+                .text_color(C.goldLight)
                 .cursor_pointer()
                 .hover((s) => s.border_color(C.goldLight).bg(C.tealLight))
-                .tooltip("Tavern: hire a new agent")
+                .tooltip("New Agent")
                 .on_mouse_down("left", stop)
                 .on_click(hireHero)
-                .child(image(`${A}/command-tavern.png`).size(24))
-                .child(
-                  div()
-                    .font_family(SERIF)
-                    .font_bold()
-                    .text_size(13)
-                    .text_color(C.goldLight)
-                    .child("New Agent"),
-                ),
+                .child("+"),
             ),
           )
           .child(div().flex_1())
