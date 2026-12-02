@@ -50,6 +50,31 @@ def records(lines):
             continue
 
 
+def window_label(minutes):
+    if minutes == 10080:
+        return "Weekly"
+    if minutes and minutes % 1440 == 0:
+        return f"{minutes // 1440}-day"
+    if minutes and minutes % 60 == 0:
+        return f"{minutes // 60}-hour"
+    return f"{minutes}-minute"
+
+
+def claude_limits():
+    try:
+        with open(os.path.join(HOME, ".claude", "heroes-rate-limits.json")) as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    now = time.time()
+    found = [
+        {"label": label, "used": (data.get(key) or {}).get("used_percentage"), "resets": (data.get(key) or {}).get("resets_at")}
+        for key, label in (("five_hour", "5-hour"), ("seven_day", "Weekly"))
+        if (data.get(key) or {}).get("resets_at", 0) > now
+    ]
+    return found or None
+
+
 def norm(text):
     return re.sub(r"^\W+", "", text or "").strip().lower()
 
@@ -92,7 +117,7 @@ def claude(cwd, title):
             "prompt": info["prompt"],
             "started": start,
             "updated": os.path.getmtime(path),
-            "limits": None,
+            "limits": claude_limits(),
         }
     return None
 
@@ -135,11 +160,11 @@ def codex(cwd):
             "prompt": info["prompt"],
             "started": (meta.get("payload") or {}).get("timestamp"),
             "updated": os.path.getmtime(path),
-            "limits": {
-                name: {"used": (limits.get(name) or {}).get("used_percent"), "minutes": (limits.get(name) or {}).get("window_minutes")}
-                for name in ("primary", "secondary")
-                if limits.get(name)
-            }
+            "limits": [
+                {"label": window_label(w.get("window_minutes")), "used": w.get("used_percent"), "resets": w.get("resets_at")}
+                for w in (limits.get("primary"), limits.get("secondary"))
+                if w and (w.get("resets_at") or 0) > time.time()
+            ]
             or None,
         }
     return None

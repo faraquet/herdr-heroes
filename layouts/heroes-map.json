@@ -10,6 +10,7 @@
   "ui_font": "Georgia",
   "background": "#2e1c0e",
   "resizable": false,
+  "preview": "layouts/heroes-map.png",
   "children": [
     {
       "id": "map-bar",

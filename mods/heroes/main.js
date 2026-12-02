@@ -141,6 +141,13 @@ function span(ms) {
   return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`;
 }
 
+function resetTime(ms) {
+  const d = new Date(ms);
+  const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (ms - Date.now() < 86400000) return time;
+  return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]} ${time}`;
+}
+
 function agentName(a) {
   const title = (a.title || "").replace(/^\[ [!.] \]\s*/, "").trim();
   return a.pane_name || title || a.program?.name || a.address;
@@ -492,7 +499,7 @@ function paneTitle(p) {
   if (!p) return "";
   if (p.name) return p.name;
   if (p.mod) return p.mod;
-  if (p.program && !p.program.shell) return p.program.name;
+  if (p.program && !p.program.shell) return p.program.icon ? "" : p.program.name;
   return (p.cwd ?? "").replace(/^\/Users\/[^/]+/, "~");
 }
 
@@ -561,14 +568,31 @@ class PaneHeader {
                     .bg(on ? C.tealLight : C.teal),
                   on,
                 )
-                  .child(
-                    div()
-                      .truncate()
-                      .font_family(SERIF)
-                      .font_bold()
-                      .text_size(13)
-                      .text_color(on ? C.white : C.muted)
-                      .child(paneTitle(p) || "Scout"),
+                  .when(Boolean(p?.program?.icon && !p.program.shell), (el) =>
+                    el.child(
+                      div()
+                        .id(`ph-icon-${id}`)
+                        .flex_none()
+                        .tooltip(p.program.name)
+                        .child(
+                          p.program.tint
+                            ? svg(p.program.icon)
+                                .size(16)
+                                .text_color(C.goldLight)
+                            : image(p.program.icon).size(16),
+                        ),
+                    ),
+                  )
+                  .when(Boolean(paneTitle(p)), (el) =>
+                    el.child(
+                      div()
+                        .truncate()
+                        .font_family(SERIF)
+                        .font_bold()
+                        .text_size(13)
+                        .text_color(on ? C.white : C.muted)
+                        .child(paneTitle(p)),
+                    ),
                   )
                   .when(isAgent, (el) =>
                     el.child(
@@ -619,7 +643,7 @@ class Rollover {
     const text = a
       ? `${agentName(a)} · ${ORDERS[a.status] ?? a.status}`
       : p
-        ? `${paneTitle(p)}${p.branch ? ` · ${p.branch}` : ""}`
+        ? [paneTitle(p) || p.program?.name, p.branch].filter(Boolean).join(" · ")
         : "";
     return h_flex()
       .size_full()
@@ -675,31 +699,41 @@ class Sidebar {
               pulse(
                 div()
                   .w_full()
-                  .h(a.status === "idle" ? 10 : 38)
-                  .bg(a.status === "blocked" ? C.blocked : C.move),
+                  .h(38)
+                  .bg(a.status === "blocked" ? C.blocked : C.move)
+                  .when(a.status === "working", (el) =>
+                    el.loop("height", { from: 0, to: 38, period: 3200 }),
+                  ),
                 a.status,
               ),
             ),
         )
         .child(
           div()
-            .w(48)
+            .w(52)
             .h(38)
             .flex_none()
+            .relative()
             .overflow_hidden()
-            .child(portrait(a.address, 48).mt(-4)),
-        )
-        .child(
-          v_flex()
-            .w(4)
-            .h_full()
-            .justify_end()
-            .bg("#000")
-            .child(
-              div()
-                .w_full()
-                .h(a.focused ? 38 : 20)
-                .bg(C.mana),
+            .child(portrait(a.address, 52).mt(-6))
+            .when(Boolean(a.program?.icon), (el) =>
+              el.child(
+                div()
+                  .absolute()
+                  .right(1)
+                  .bottom(1)
+                  .size(16)
+                  .flex()
+                  .items_center()
+                  .justify_center()
+                  .bg("#000000b0")
+                  .rounded(3)
+                  .child(
+                    a.program.tint
+                      ? svg(a.program.icon).size(12).text_color(C.goldLight)
+                      : image(a.program.icon).size(12),
+                  ),
+              ),
             ),
         ),
       selected,
@@ -1004,11 +1038,10 @@ class Sidebar {
             : tokens(info.context)),
       ],
       ["Output", info?.output && `${tokens(info.output)} tokens`],
-      ...Object.values(info?.limits ?? {}).map((l) => [
-        l.minutes >= 1440
-          ? `${Math.round(l.minutes / 1440)}-day limit`
-          : `${Math.round(l.minutes / 60)}-hour limit`,
-        l.used != null && `${Math.round(l.used)}% used`,
+      ...(info?.limits ?? []).map((l) => [
+        `${l.label} limit`,
+        l.used != null &&
+          `${Math.round(l.used)}% used${l.resets ? ` · resets ${resetTime(l.resets * 1000)}` : ""}`,
       ]),
       ["Mode", info?.mode],
       ["Branch", info?.branch],
@@ -1047,16 +1080,17 @@ class Sidebar {
                 .gap(3)
                 .child(
                   div()
-                    .truncate()
-                    .font_family(SERIF)
-                    .font_bold()
-                    .text_size(13)
-                    .text_color(C.goldLight)
-                    .child(
-                      [hero.program?.name, hero.app]
-                        .filter(Boolean)
-                        .filter((x, i, all) => all.indexOf(x) === i)
-                        .join(" · ") || "Hero",
+                    .id("hero-program")
+                    .size(24)
+                    .tooltip(hero.program?.name ?? hero.app ?? "Hero")
+                    .when(Boolean(hero.program?.icon), (el) =>
+                      el.child(
+                        hero.program.tint
+                          ? svg(hero.program.icon)
+                              .size(24)
+                              .text_color(C.goldLight)
+                          : image(hero.program.icon).size(24),
+                      ),
                     ),
                 )
                 .child(
