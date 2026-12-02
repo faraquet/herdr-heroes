@@ -3,7 +3,7 @@
 Two [Herdr](https://herdr.dev) layouts in the style of a classic fantasy strategy game, sharing one mod:
 
 - **Heroes** (`heroes`): your terminals inside a gold-framed map window. Agents are heroes, spaces are towns, and agent counts show as resources. A sidebar hero window shows the focused agent's model, context, usage, branch and last prompt.
-- **Kingdom Map** (`heroes-map`): one castle per space (up to 5), each listing its agents and their status.
+- **Kingdom Map** (`heroes-map`): a pannable adventure map. Roads connect your spaces’ towns, and agents appear as mounted heroes whose positions reflect their work. Click a town to select its space or a rider to open its terminal.
 
 ## Install
 

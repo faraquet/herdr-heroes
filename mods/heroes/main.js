@@ -11,6 +11,7 @@
 // The leather behind the bars is the layout's node background
 // (img/leather.jpg); the mod draws on top of it.
 
+import { camera, clamp, worldCache } from "./world.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import {
@@ -25,6 +26,7 @@ import {
   props,
   run,
   setAgentOrder,
+  setShared,
   shared,
   spaces,
   terminals,
@@ -63,16 +65,7 @@ const SIDEBAR_WIDTH = 240;
 const ROSTER_ROWS = 5;
 const TAB_MAX_W = 260;
 const TILE = 40;
-const MINI = 144;
-const MINI_SCALE = 180 / MINI;
-const FRAME = 10;
-const MINI_TOWNS = [
-  [32, 30], [108, 38], [70, 76], [28, 110], [112, 108],
-  [72, 20], [20, 70], [124, 74], [74, 124],
-];
-const MINI_RING = [
-  [-11, 0], [11, 0], [0, -10], [0, 10], [-11, 9], [11, 9], [-11, -9], [11, -9],
-];
+const MINI = 180;
 const ORDERS = {
   working: "On the march",
   blocked: "Awaits orders",
@@ -630,6 +623,7 @@ class Rollover {
 class Sidebar {
   init(_props, cx) {
     this.height = 800;
+    this.world = worldCache();
     this.heroTop = 0;
     this.townTop = 0;
     this.details = {};
@@ -768,102 +762,67 @@ class Sidebar {
   }
 
   minimap() {
-    return div()
-      .size(SIDEBAR_WIDTH)
-      .flex_none()
-      .relative()
+    const kingdom = shared("layout") === "heroes-map";
+    return div().id("map-compass").size(SIDEBAR_WIDTH).flex_none().relative()
+      .cursor_pointer().tooltip(kingdom ? "Back to the adventure" : "Kingdom Overview")
+      .on_click(() => run("layout.switch", { name: kingdom ? "heroes" : "heroes-map" }))
       .child(image(`${A}/compass.png`).size_full())
-      .child(this.worldMap().absolute().left(30).top(32));
+      .child(this.worldMap(kingdom).absolute().left(30).top(32));
   }
 
-  worldMap() {
-    const at = (el, x, y, w, h) => el.absolute().left(x * MINI_SCALE).top(y * MINI_SCALE).w(w * MINI_SCALE).h(h * MINI_SCALE);
-    const all = spaces();
-    const crew = agents();
-    const active = all.find((s) => s.active);
-    const towns = all.slice(0, MINI_TOWNS.length).map((s, i) => {
-      const [x, y] = MINI_TOWNS[i];
-      return { s, x, y };
-    });
-    const kingdom = shared("layout") === "heroes-map";
-    return div()
-      .id("minimap")
-      .size(MINI * MINI_SCALE)
-      .relative()
-      .cursor_pointer()
-      .tooltip(kingdom ? "Back to the adventure" : "Kingdom Overview")
-      .on_click(() =>
-        run("layout.switch", { name: kingdom ? "heroes" : "heroes-map" }),
-      )
-      .overflow_hidden()
-      .children(
-        towns.map(({ s, x, y }) =>
-          at(
-            div()
-              .id(`mini-town-${s.id}`)
-              .cursor_pointer()
-              .bg(s.active ? C.player : C.neutral)
-              .border_1()
-              .border_color("#000")
-              .tooltip(`${s.name} · ${s.tabs.length} tabs`)
-              .on_mouse_down("left", stop)
-              .on_click((_e, cx) => {
-                cx.stop_propagation();
-                run("space.select", { id: s.id });
-              }),
-            x - 5,
-            y - 4,
-            10,
-            8,
-          ),
-        ),
-      )
-      .children(
-        towns.flatMap(({ s, x, y }) =>
-          crew
-            .filter((a) => a.space === s.id)
-            .slice(0, MINI_RING.length)
-            .map((a, j) => {
-              const [dx, dy] = MINI_RING[j];
-              return at(
-                pulse(
-                  div()
-                    .id(`mini-hero-${a.address}`)
-                    .cursor_pointer()
-                    .bg(statusColor(a.status))
-                    .border_1()
-                    .border_color("#000")
-                    .tooltip(
-                      `${agentName(a)} · ${ORDERS[a.status] ?? a.status}`,
-                    )
-                    .on_mouse_down("left", stop)
-                    .on_click((_e, cx) => {
-                      cx.stop_propagation();
-                      run("agent.focus", { terminal: a.address });
-                    }),
-                  a.status,
-                ),
-                x + dx - 3,
-                y + dy - 3,
-                6,
-                6,
-              );
-            }),
-        ),
-      )
-      .children(
-        towns
-          .filter(({ s }) => s === active)
-          .map(({ x, y }) =>
-            at(
-              div().border_1().border_color(C.viewport),
-              Math.max(0, Math.min(MINI - 44, x - 22)),
-              Math.max(0, Math.min(MINI - 34, y - 17)),
-              44,
-              34,
-            ),
-          ),
-      );
+  worldMap(kingdom) {
+    const all = spaces(), crew = agents();
+    const active = all.find((s) => s.active)?.id;
+    const world = this.world(all, crew);
+    const view = mapView(world, active, shared("heroes.map.size") ?? DEFAULT_VIEW);
+    const sx = MINI/world.w, sy = MINI/world.h;
+    const terrain = [];
+    const colors = ["#345729", "#193e20", "#295c70", "#706d54", "#a18a5b"];
+    const colorAt = (i) => world.roads[i] ? 4 : world.cover[i];
+    for (let y = 0; y < world.h; y++) {
+      for (let x = 0; x < world.w;) {
+        const color = colorAt(y*world.w+x);
+        let end = x+1;
+        while (end < world.w && colorAt(y*world.w+end) === color) end++;
+        if (color) terrain.push(placed(div().bg(colors[color]), x*sx, y*sy, (end-x)*sx+.3, sy+.3));
+        x = end;
+      }
+    }
+    return div().id("minimap").size(MINI).relative().overflow_hidden()
+      .bg(colors[0]).cursor_pointer()
+      .tooltip(kingdom ? "Center the adventure map here" : "Open the adventure map here")
+      .on_mouse_down("left", (e,cx) => {
+        cx.stop_propagation();
+        const point = e.local_position;
+        if (point) setShared("heroes.map.center", { x: point.x/sx, y: point.y/sy, space: active });
+      })
+      .on_click((_e,cx) => {
+        cx.stop_propagation();
+        if (!kingdom) run("layout.switch", { name: "heroes-map" });
+      })
+      .children(terrain)
+      .child(placed(div().border_1().border_color(C.viewport),
+        view.x*sx,view.y*sy,view.w*sx,view.h*sy))
+      .children(world.towns.map(t =>
+        placed(div().id(`mini-town-${t.space}`).bg(t.space === active ? C.player : C.neutral)
+          .border_1().border_color(C.slot)
+          .tooltip(all.find(s => s.id === t.space).name)
+          .on_mouse_down("left", stop)
+          .on_click((_e,cx) => {
+            cx.stop_propagation();
+            setShared("heroes.map.center", { x:t.gateX, y:t.gateY, space:t.space });
+            run("space.select", { id:t.space });
+          }), t.gateX*sx-3,t.gateY*sy-3,7,6),
+      ))
+      .children(world.heroes.map(a =>
+        placed(div().id(`mini-agent-${a.agent}`).bg(statusColor(a.status))
+          .tooltip(agentName(crew.find(hero => hero.address === a.agent)))
+          .on_mouse_down("left", stop)
+          .on_click((_e,cx) => {
+            cx.stop_propagation();
+            run("agent.focus", { terminal:a.agent });
+          }), a.x*sx-2,a.y*sy-2,4,4),
+      ));
   }
 
   statusWindow(hero) {
@@ -1210,240 +1169,126 @@ class Resources {
   }
 }
 
-const MAP_W = 3;
-const MAP_H = 2;
-const MAX_CASTLES = 5;
-const CASTLES_PER_ROW = 3;
-const CASTLE_W = 140;
-const CASTLE_H = 95;
-const CELL_W = 300;
-const ROW = 36;
-const BANNER = 32;
-const MORE = 20;
-const CELL_GAP = 24;
+const FIELD = `${A}/field`;
+const DEFAULT_VIEW = { width: 1200, height: 700 };
 const PLACES = {
-  idle: "In the castle",
-  working: "At the mine",
-  done: "By the treasure",
-  blocked: "At the hut",
+  idle: "In town", working: "At the sawmill", done: "By the treasure", blocked: "At the camp",
 };
 
-function openHero(a) {
-  run("agent.focus", { terminal: a.address });
-  run("layout.switch", { name: "heroes" });
+function mapView(world, active, size, center) {
+  const saved = center ?? shared("heroes.map.center");
+  const town = world.towns.find((t) => t.space === active);
+  const home = { x: town?.gateX ?? world.w / 2, y: (town?.gateY ?? world.h / 2) + 1 };
+  return camera(world, size, saved?.space === active ? saved : home, shared("heroes.map.zoom") ?? 1.1);
 }
 
-function mapHero(a) {
-  const program = a.program;
-  return bevel(
-    h_flex()
-      .id(`mh-${a.address}`)
-      .w_full()
-      .h(ROW - 4)
-      .flex_none()
-      .px(4)
-      .gap(6)
-      .items_center()
-      .bg(a.focused ? C.tealLight : C.teal)
-      .cursor_pointer()
-      .hover((s) => s.border_color(C.goldLight).bg(C.tealLight))
-      .tooltip(
-        `${agentName(a)} · ${a.space_name} / ${a.tab_name} · ${ORDERS[a.status] ?? a.status}`,
-      )
-      .on_click(() => openHero(a))
-      .child(
-        div()
-          .size(22)
-          .flex_none()
-          .overflow_hidden()
-          .child(portrait(a.address, 22)),
-      )
-      .child(
-        pulse(
-          div()
-            .size(8)
-            .flex_none()
-            .rounded(8)
-            .border_1()
-            .border_color("#000")
-            .bg(statusColor(a.status)),
-          a.status,
-        ),
-      )
-      .when(Boolean(program?.icon), (el) =>
-        el.child(
-          program.tint
-            ? svg(program.icon).size(16).flex_none().text_color(C.goldLight)
-            : image(program.icon).size(16).flex_none(),
-        ),
-      )
-      .child(
-        div()
-          .min_w(0)
-          .truncate()
-          .font_family(SERIF)
-          .text_size(14)
-          .text_color(a.focused ? C.white : C.muted)
-          .child(agentName(a)),
-      ),
-    a.focused,
-  );
-}
-
-function castle(space, i, members, rows) {
-  const shown = members.slice(0, rows);
-  const rest = members.length - shown.length;
-  return v_flex()
-    .id(`castle-${space.id}`)
-    .w(CELL_W)
-    .flex_none()
-    .items_center()
-    .gap(4)
-    .child(
-      image(`${A}/town-view-${TOWNS[i % TOWNS.length]}.png`)
-        .w(CASTLE_W)
-        .h(CASTLE_H)
-        .flex_none(),
-    )
-    .child(
-      bevel(
-        div()
-          .id(`castle-banner-${space.id}`)
-          .max_w(CELL_W)
-          .h(BANNER - 4)
-          .px(12)
-          .flex()
-          .items_center()
-          .bg(C.woodDark)
-          .cursor_pointer()
-          .tooltip(
-            `${space.name}${space.branch ? ` · ${space.branch}` : ""} · ${members.length} heroes`,
-          )
-          .on_click(() => run("space.select", { id: space.id }))
-          .child(
-            div()
-              .min_w(0)
-              .truncate()
-              .font_family(SERIF)
-              .font_bold()
-              .text_size(15)
-              .text_color(C.goldLight)
-              .child(space.name),
-          ),
-        space.active,
-      ),
-    )
-    .child(
-      v_flex()
-        .w_full()
-        .gap(4)
-        .children(shown.map((a) => mapHero(a))),
-    )
-    .when(rest > 0, (el) =>
-      el.child(
-        div()
-          .h(MORE - 4)
-          .font_family(SERIF)
-          .italic()
-          .text_size(12)
-          .text_color(C.muted)
-          .child(`+${rest} more in the garrison`),
-      ),
-    );
+function placed(el, x, y, w, h) {
+  return el.absolute().left(x).top(y).w(w).h(h);
 }
 
 class KingdomMap {
   init() {
-    this.size = { width: 1200, height: 700 };
+    this.world = worldCache();
+    this.size = DEFAULT_VIEW;
+    this.drag = null;
   }
 
   render() {
-    const list = agents();
-    setAgentOrder(list.map((a) => a.address));
-    const { width, height } = this.size;
-    const s = Math.max(width / MAP_W, height / MAP_H);
-    const ox = (width - MAP_W * s) / 2;
-    const oy = (height - MAP_H * s) / 2;
-
-    const shownSpaces = spaces().slice(0, MAX_CASTLES);
-    const gridRows = [];
-    for (let i = 0; i < shownSpaces.length; i += CASTLES_PER_ROW) {
-      gridRows.push(shownSpaces.slice(i, i + CASTLES_PER_ROW));
+    const all = spaces(), crew = agents();
+    setAgentOrder(crew.map((a) => a.address));
+    const world = this.world(all, crew);
+    const active = all.find((s) => s.active)?.id;
+    const view = mapView(world, active, this.size, this.drag?.center);
+    const { x, y, w, h, tile } = view;
+    const pan = (dx, dy) => ({
+      x: clamp(x + dx / tile, 0, Math.max(0, world.w - w)) + w / 2,
+      y: clamp(y + dy / tile, 0, Math.max(0, world.h - h)) + h / 2,
+      space: active,
+    });
+    const layers = [];
+    const stamp = (el, left, top, width, height) =>
+      placed(el, (left-x)*tile, (top-y)*tile, width*tile, height*tile);
+    for (let yy = Math.floor(y/4)*4; yy < y+h; yy += 4) {
+      for (let xx = Math.floor(x/4)*4; xx < x+w; xx += 4) {
+        layers.push(stamp(image(`${FIELD}/grass.jpg`), xx, yy, 4.01, 4.01));
+      }
     }
-    const cellH =
-      (height - CELL_GAP * (gridRows.length + 1)) /
-      Math.max(1, gridRows.length);
-    const rows = Math.max(
-      1,
-      Math.floor((cellH - CASTLE_H - BANNER - MORE - 8) / ROW),
-    );
-
-    return div()
-      .id("kingdom-map")
-      .size_full()
-      .relative()
-      .overflow_hidden()
-      .bg(C.woodDark)
+    for (let yy = Math.floor(y); yy < Math.min(world.h, y+h); yy++) {
+      for (let xx = Math.floor(x); xx < Math.min(world.w, x+w); xx++) {
+        const mask = world.roads[yy * world.w + xx];
+        if (mask) layers.push(stamp(image(`${FIELD}/road-${mask}.png`), xx, yy, 1.01, 1.01));
+      }
+    }
+    const bySpace = new Map(all.map((s) => [s.id, s]));
+    const byAddress = new Map(crew.map((a) => [a.address, a]));
+    for (const o of world.objects) {
+      const left = o.x - o.width/2, top = o.y - o.height;
+      if (left > x+w || left+o.width < x || top > y+h || o.y+1 < y) continue;
+      let el;
+      if (o.space) {
+        const space = bySpace.get(o.space);
+        el = div().id(`map-town-${space.id}`).cursor_pointer()
+          .tooltip(`${space.name} · ${space.tabs.length} tabs`)
+          .on_mouse_down("left", stop)
+          .on_click(() => run("space.select", { id: space.id }))
+          .child(image(`${FIELD}/${o.art}.png`).size_full())
+          .child(
+            div().absolute().bottom(-10).left(0).w_full().flex().justify_center()
+              .child(div().max_w(o.width*tile).truncate().px(5).bg("#24190fd9")
+                .border_b(1).border_color(space.active ? C.goldLight : C.goldDark)
+                .font_family(SERIF).text_size(12).text_color(C.white).child(space.name)),
+          );
+      } else if (o.agent) {
+        const a = byAddress.get(o.agent);
+        const rider = ["knight", "ranger", "wizard"][heroIndex(a.address) % 3];
+        const file = a.status === "working" ? `${rider}-ride.gif` : `${rider}.png`;
+        el = div().id(`map-agent-${a.address}`).cursor_pointer()
+          .tooltip(`${agentName(a)} · ${a.space_name} · ${ORDERS[a.status] ?? a.status}`)
+          .on_mouse_down("left", stop)
+          .on_click(() => {
+            run("agent.focus", { terminal: a.address });
+            run("layout.switch", { name: "heroes" });
+          })
+          .child(image(`${FIELD}/${file}`).size_full())
+          .child(pulse(div().absolute().left(2).top(2).w(11).h(6)
+            .bg(statusColor(a.status)).border_1().border_color(C.woodDark), a.status));
+      } else {
+        el = image(`${FIELD}/${o.art}.png`);
+      }
+      layers.push(stamp(el,left,top,o.width,o.height));
+    }
+    return div().id("kingdom-map").size_full().relative().overflow_hidden().bg("#30452a")
+      .when(this.drag, (el) => el.cursor_grabbing()).when(!this.drag, (el) => el.cursor_grab())
       .on_size_change((size, cx) => {
+        if (size.width <= 0 || size.height <= 0) return;
         this.size = size;
+        const saved = shared("heroes.map.size");
+        if (saved?.width !== size.width || saved?.height !== size.height) {
+          setShared("heroes.map.size", size);
+        }
         cx.notify();
       })
-      .child(
-        image(`${A}/adventure-map.jpg`)
-          .absolute()
-          .left(ox)
-          .top(oy)
-          .w(MAP_W * s)
-          .h(MAP_H * s),
-      )
-      .child(
-        v_flex()
-          .absolute()
-          .inset_0()
-          .p(CELL_GAP)
-          .gap(CELL_GAP)
-          .justify_center()
-          .items_center()
-          .children(
-            gridRows.map((row, r) =>
-              h_flex()
-                .gap(CELL_GAP * 2)
-                .items_start()
-                .justify_center()
-                .children(
-                  row.map((space, c) => {
-                    const i = r * CASTLES_PER_ROW + c;
-                    return castle(
-                      space,
-                      i,
-                      list.filter((a) => a.space === space.id),
-                      rows,
-                    );
-                  }),
-                ),
-            ),
-          ),
-      )
-      .when(list.length === 0, (el) =>
-        el.child(
-          bevel(
-            div()
-              .absolute()
-              .left(20)
-              .top(20)
-              .px(14)
-              .py(8)
-              .bg(C.teal)
-              .font_family(SERIF)
-              .italic()
-              .text_size(14)
-              .text_color(C.muted)
-              .child(
-                "No heroes in your service. Visit the Tavern to hire one.",
-              ),
-          ),
-        ),
-      );
+      .on_mouse_down("left", (e) => {
+        this.drag = { start: e.position, x, y, center: pan(0, 0) };
+      })
+      .on_mouse_move((e, cx) => {
+        if (!this.drag) return;
+        if (e.pressed_button !== "left") { this.drag = null; cx.notify(); return; }
+        this.drag.center = {
+          x: clamp(this.drag.x + (this.drag.start.x - e.position.x)/tile, 0, world.w-w) + w/2,
+          y: clamp(this.drag.y + (this.drag.start.y - e.position.y)/tile, 0, world.h-h) + h/2,
+          space: active,
+        };
+        cx.notify();
+      })
+      .on_window_mouse_up("left", (_e, cx) => {
+        if (!this.drag) return;
+        setShared("heroes.map.center", this.drag.center);
+        this.drag = null;
+        cx.notify();
+      })
+      .on_scroll_wheel((e) => setShared("heroes.map.center", pan(-e.delta.x, -e.delta.y)))
+      .children(layers);
   }
 }
 
@@ -1452,6 +1297,15 @@ class MapBar {
     const w = window();
     const list = agents();
     const count = (st) => list.filter((a) => a.status === st).length;
+    const zoom = shared("heroes.map.zoom") ?? 1.1;
+    const zoomButton = (label, factor) => bevel(
+      div().id(`map-zoom-${label}`).size(26).flex().items_center().justify_center()
+        .bg(C.teal).cursor_pointer().text_color(C.goldLight)
+        .tooltip(factor > 1 ? "Zoom in" : "Zoom out")
+        .on_mouse_down("left", stop)
+        .on_click(() => setShared("heroes.map.zoom", clamp(zoom * factor, .6, 2.5)))
+        .child(label),
+    );
     const chip = (st, label) =>
       bevel(
         h_flex()
@@ -1502,6 +1356,9 @@ class MapBar {
                 .items_center()
                 .flex_none()
                 .bg(C.woodDark)
+                .id("map-return").cursor_pointer().tooltip("Back to the adventure")
+                .on_mouse_down("left", stop)
+                .on_click(() => run("layout.switch", { name: "heroes" }))
                 .child(image(`${A}/btn-kingdom.png`).size(24))
                 .child(
                   div()
@@ -1518,6 +1375,8 @@ class MapBar {
           .child(chip("done", PLACES.done))
           .child(chip("idle", PLACES.idle))
           .child(div().flex_1())
+          .child(zoomButton("−", 1/1.25))
+          .child(zoomButton("+", 1.25))
           .child(rivet()),
       )
       .child(div().h(1).w_full().flex_none().bg(C.goldDark))
