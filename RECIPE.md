@@ -9,7 +9,7 @@ Two Herdr layouts in the style of a classic fantasy strategy game, sharing one m
 From top to bottom:
 
 - **Title bar, 42px.** Brown leather texture (`img/leather.jpg`), and you can drag the window by it. The macOS window buttons sit at 14,14, so the bar starts 80px in on macOS (not in fullscreen) and 8px in elsewhere.
-  - **One button per tab, at most 260px wide:** the agent's portrait (22px), a status light (an 8px dot), the program icon (16px), then the agent's name in Georgia 14. The name is cut off with "…" and is `#f4f0e0` on the active tab, `#c8c0a0` on the others. A tab without an agent shows a town thumbnail and the tab's name instead.
+  - **One button per tab, sized to its title:** the agent's portrait (22px), a status light (an 8px dot), the program icon (16px), then the agent's name in Georgia 14. Titles shorten with "…" only when the row runs out of space. The strip scrolls horizontally once tabs reach their minimum widths. The name is `#f4f0e0` on the active tab, `#c8c0a0` on the others. A tab without an agent shows a town thumbnail and the tab's name instead.
   - The active tab has a close button for its focused pane. Split tabs also have an expand or restore button.
   - **A square `+` button** opens the New Agent picker.
   - **Files and Changes toggles,** on the right.

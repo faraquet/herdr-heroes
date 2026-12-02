@@ -59,7 +59,6 @@ const SERIF = "Georgia";
 const HEROES = 25;
 const SIDEBAR_WIDTH = 240;
 const ROSTER_ROWS = 5;
-const TAB_MAX_W = 260;
 const TILE = 40;
 const MINI = 180;
 const ORDERS = {
@@ -253,6 +252,8 @@ class Tabs {
     const tabs = space?.tabs ?? [];
     const selected = panes().find((p) => p.focused);
     const crew = agents();
+    const strip = h_flex().id("heroes-tab-strip").flex_initial().min_w(0)
+      .items_center().gap(6).overflow_x_scroll();
     const rule = (light) =>
       div()
         .h(1)
@@ -270,7 +271,7 @@ class Tabs {
           .pr(8)
           .pl(w?.platform === "macos" && !w.fullscreen ? 80 : 8)
           .child(rivet())
-          .children(
+          .child(strip.children(
             tabs.map((t) => {
               const label = t.named ? t.name : `Tab ${t.index + 1}`;
               const pane = t.active && selected?.tab === t.id ? selected : null;
@@ -278,23 +279,23 @@ class Tabs {
                 ? crew.find((a) => a.pane === pane.pane)
                 : crew.find((a) => a.tab === t.id);
               const program = lead?.program;
+              const controls = (t.status ? 14 : 0) + (program?.icon ? 22 : 0)
+                + (pane ? 28 : 0) + (pane && t.panes > 1 ? 28 : 0);
               return bevel(
                 h_flex()
                   .id(`tab-${t.id}`)
                   .h(30)
-                  .max_w(TAB_MAX_W)
+                  .min_w(52 + controls)
                   .px(4)
                   .gap(6)
                   .items_center()
-                  .flex_none()
+                  .flex_initial()
                   .cursor_pointer()
                   .bg(t.active ? C.tealLight : C.teal)
                   .hover((s) => s.border_color(C.goldLight).bg(C.tealLight))
-                  .when(Boolean(lead), (el) =>
-                    el.tooltip(
-                      `${agentName(lead)} · ${label} · ${ORDERS[lead.status] ?? lead.status}`,
-                    ),
-                  )
+                  .tooltip(lead
+                    ? `${agentName(lead)} · ${label} · ${ORDERS[lead.status] ?? lead.status}`
+                    : (pane?.name || label))
                   .on_mouse_down("left", stop)
                   .on_click(() => run("tab.select", { id: t.id }))
                   .child(
@@ -353,7 +354,7 @@ class Tabs {
                 t.active,
               );
             }),
-          )
+          ))
           .child(
             bevel(
               h_flex()
