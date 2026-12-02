@@ -9,13 +9,12 @@ Two Herdr layouts in the style of a classic fantasy strategy game, sharing one m
 From top to bottom:
 
 - **Title bar, 42px.** Brown leather texture (`img/leather.jpg`), and you can drag the window by it. The macOS window buttons sit at 14,14, so the bar starts 80px in on macOS (not in fullscreen) and 8px in elsewhere.
-  - **Kingdom button:** a town thumbnail and the space name in bold Georgia 14 `#eed699`.
   - **One button per tab, at most 260px wide:** the agent's portrait (22px), a status light (an 8px dot), the program icon (16px), then the agent's name in Georgia 14. The name is cut off with "…" and is `#f4f0e0` on the active tab, `#c8c0a0` on the others. A tab without an agent shows a town thumbnail and the tab's name instead.
+  - The active tab has a close button for its focused pane. Split tabs also have an expand or restore button.
   - **Tavern "New Agent" button.**
   - **Files and Changes toggles,** on the right.
 - **The realm row.** You can drag the boundary between the map and the side panel. Left to right:
   - **The map window:** a layered brass frame around the active tab's panes.
-    - Each pane has a 32px header from the `pane` role: portrait, nameplate with the status, zoom and close.
     - The pane border is `#8a6a30`, and `#eed699` on the focused pane.
     - There's a 6px gap between panes, and unfocused panes are dimmed by 25%.
   - **Side panel `panel`:** a stack of the shipped `files` and `changes` mods. It's hidden at first, 368px wide, and you can drag it between 280px and 900px.
@@ -72,8 +71,8 @@ Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959
 - **Layouts:**
   - Each is a root `column` with `titlebar: "none"`, theme `heroes`, `ui_font: "Georgia"` and `resizable: false`.
   - Heroes' `realm` row is `resizable: true`, with a transparent 4px divider that turns `#eed699` on hover or drag. The sidebar is pinned with `min` = `max` = 252.
-  - The terminals are a `{ "tab": "active" }` block whose `pane.header` is the mod's `pane` role.
-- **One mod, `heroes`,** with these roles through `props.role`: `tabs`, `pane`, `rollover`, `sidebar`, `frame` (`props.side`: top/left/right/bottom), `map` and `map-bar`.
+  - The terminals are a `{ "tab": "active" }` block with the tab bar above the pane frames.
+- **One mod, `heroes`,** with these roles through `props.role`: `tabs`, `rollover`, `sidebar`, `frame` (`props.side`: top/left/right/bottom), `map` and `map-bar`.
 - **The mod's palette commands:** "Switch to Heroes layout" and "Kingdom Overview".
 - **Shipped mods used:** `files`, `changes`, `new-menu`.
 - **herdr API used:** `agents`, `spaces`, `panes`, `focused`, `layout`, `shared`, `window`, `run`, `openOverlay`, `setAgentOrder`, `exec`, `appHome`, `home`.

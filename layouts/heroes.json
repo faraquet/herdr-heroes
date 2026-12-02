@@ -73,17 +73,6 @@
                       "focus": {
                         "width": 1,
                         "color": "#f0d888"
-                      },
-                      "header": {
-                        "content": {
-                          "mod": "heroes",
-                          "props": {
-                            "role": "pane"
-                          }
-                        },
-                        "height": 32,
-                        "position": "top",
-                        "reveal": "always"
                       }
                     }
                   }

@@ -1,8 +1,7 @@
 // Heroes: an adventure-screen layout for Herdr, after classic fantasy
 // strategy games: brown wood chrome with gold trim, leather panels. One mod,
 // in roles:
-//   tabs       top bar: the kingdom (space) and its tabs
-//   pane       a pane's header: portrait, nameplate, orders, zoom/close
+//   tabs       top bar: tabs and focused pane controls
 //   rollover   the strip under the map: what has focus
 //   sidebar    minimap in a compass frame; hero list | buttons | town list;
 //              the hero status window: title, model, usage, branch
@@ -252,6 +251,7 @@ class Tabs {
     const space = all.find((s) => s.active) ?? all[0];
     const faction = townFactions(all).get(space?.id)?.[0] ?? "castle";
     const tabs = space?.tabs ?? [];
+    const selected = panes().find((p) => p.focused);
     const crew = agents();
     const rule = (light) =>
       div()
@@ -270,36 +270,13 @@ class Tabs {
           .pr(8)
           .pl(w?.platform === "macos" && !w.fullscreen ? 80 : 8)
           .child(rivet())
-          .child(
-            bevel(
-              h_flex()
-                .id("kingdom")
-                .h(28)
-                .pr(12)
-                .gap(8)
-                .items_center()
-                .flex_none()
-                .bg(C.woodDark)
-                .cursor_pointer()
-                .tooltip("Next kingdom")
-                .on_mouse_down("left", stop)
-                .on_click(() => run("space.next", {}))
-                .child(townThumb(faction, 36, 24))
-                .child(
-                  div()
-                    .font_family(SERIF)
-                    .font_bold()
-                    .text_size(14)
-                    .text_color(C.goldLight)
-                    .child(space?.name ?? "Herdr"),
-                ),
-            ),
-          )
-          .child(div().w(2).h(24).flex_none().bg(C.goldDark))
           .children(
             tabs.map((t) => {
               const label = t.named ? t.name : `Tab ${t.index + 1}`;
-              const lead = crew.find((a) => a.tab === t.id);
+              const pane = t.active && selected?.tab === t.id ? selected : null;
+              const lead = pane
+                ? crew.find((a) => a.pane === pane.pane)
+                : crew.find((a) => a.tab === t.id);
               const program = lead?.program;
               return bevel(
                 h_flex()
@@ -362,7 +339,16 @@ class Tabs {
                       .font_family(SERIF)
                       .text_size(14)
                       .text_color(t.active ? C.white : C.muted)
-                      .child(lead ? agentName(lead) : label),
+                      .child(lead ? agentName(lead) : (pane?.name || label)),
+                  )
+                  .when(Boolean(pane) && t.panes > 1, (el) =>
+                    el.child(headerButton(`zoom-${pane.pane}`, pane.zoomed ? "❐" : "□",
+                      pane.zoomed ? "Restore pane" : "Expand pane", C.goldLight,
+                      () => run("pane.zoom", { pane: pane.pane }))),
+                  )
+                  .when(Boolean(pane), (el) =>
+                    el.child(headerButton(`close-${pane.pane}`, "✕", "Close focused pane", C.blocked,
+                      () => run("pane.close", { pane: pane.pane }))),
                   ),
                 t.active,
               );
@@ -449,138 +435,6 @@ function paneTitle(p) {
   if (p.mod) return p.mod;
   if (p.program && !p.program.shell) return p.program.icon ? "" : p.program.name;
   return (p.cwd ?? "").replace(/^\/Users\/[^/]+/, "~");
-}
-
-class PaneHeader {
-  render() {
-    const id = props()?.pane;
-    const p = panes().find((x) => x.pane === id);
-    const isAgent = Boolean(p?.status);
-    const on = Boolean(p?.focused);
-    return v_flex()
-      .id(`ph-${id}`)
-      .size_full()
-      .bg(on ? C.wood : C.woodDark)
-      .on_click(() => run("pane.focus", { pane: id }))
-      .child(
-        div()
-          .h(1)
-          .w_full()
-          .flex_none()
-          .bg(on ? C.goldLight : C.gold),
-      )
-      .child(div().h(1).w_full().flex_none().bg(C.goldDark))
-      .child(
-        h_flex()
-          .flex_1()
-          .min_h(0)
-          .items_center()
-          .gap(6)
-          .px(6)
-          .child(rivet())
-          .child(
-            isAgent
-              ? bevel(
-                  div().size(24).flex_none().overflow_hidden().bg(C.slot),
-                  on,
-                ).child(portrait(p.terminal, 24))
-              : div().w(24).flex_none(),
-          )
-          .child(
-            isAgent
-              ? pulse(
-                  div()
-                    .size(9)
-                    .flex_none()
-                    .rounded(9)
-                    .border_1()
-                    .border_color("#000")
-                    .bg(statusColor(p.status)),
-                  p.status,
-                )
-              : div().w(9).flex_none(),
-          )
-          .child(
-            h_flex()
-              .flex_1()
-              .min_w(0)
-              .justify_center()
-              .child(
-                bevel(
-                  h_flex()
-                    .h(22)
-                    .min_w(0)
-                    .px(16)
-                    .gap(8)
-                    .items_center()
-                    .bg(on ? C.tealLight : C.teal),
-                  on,
-                )
-                  .when(Boolean(p?.program?.icon && !p.program.shell), (el) =>
-                    el.child(
-                      div()
-                        .id(`ph-icon-${id}`)
-                        .flex_none()
-                        .tooltip(p.program.name)
-                        .child(
-                          p.program.tint
-                            ? svg(p.program.icon)
-                                .size(16)
-                                .text_color(C.goldLight)
-                            : image(p.program.icon).size(16),
-                        ),
-                    ),
-                  )
-                  .when(Boolean(paneTitle(p)), (el) =>
-                    el.child(
-                      div()
-                        .truncate()
-                        .font_family(SERIF)
-                        .font_bold()
-                        .text_size(13)
-                        .text_color(on ? C.white : C.muted)
-                        .child(paneTitle(p)),
-                    ),
-                  )
-                  .when(isAgent, (el) =>
-                    el.child(
-                      div()
-                        .flex_none()
-                        .font_family(SERIF)
-                        .italic()
-                        .text_size(11)
-                        .text_color(statusColor(p.status))
-                        .child(ORDERS[p.status] ?? p.status),
-                    ),
-                  ),
-              ),
-          )
-          .child(div().w(9).flex_none())
-          .child(
-            headerButton(
-              `ph-zoom-${id}`,
-              p?.zoomed ? "❐" : "□",
-              p?.zoomed ? "Restore" : "Expand",
-              C.goldLight,
-              () => run("pane.zoom", { pane: id }),
-            ),
-          )
-          .child(
-            headerButton(`ph-close-${id}`, "✕", "Dismiss", C.blocked, () =>
-              run("pane.close", { pane: id }),
-            ),
-          )
-          .child(rivet()),
-      )
-      .child(div().h(1).w_full().flex_none().bg(C.goldDark))
-      .child(
-        div()
-          .h(1)
-          .w_full()
-          .flex_none()
-          .bg(on ? C.goldLight : C.gold),
-      );
-  }
 }
 
 class Rollover {
@@ -1352,7 +1206,6 @@ const ROLES = {
   map: KingdomMap,
   "map-bar": MapBar,
   tabs: Tabs,
-  pane: PaneHeader,
   rollover: Rollover,
   sidebar: Sidebar,
 };
