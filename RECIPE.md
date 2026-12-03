@@ -34,7 +34,7 @@ From top to bottom:
 - **Map bar, 42px:** a "Kingdom Overview" plate, then one chip per status ("Awaits reply", "On the march", "By the treasure", "In town") with a tooltip showing its count.
 - **Same as Heroes:** the gold frame and sidebar. The map takes the place of the terminals inside the frame, and there is no Files/Changes panel. Click the compass frame to go back to Heroes.
 - Each space has a town with a gate on the road network. Together the spaces determine the size of the world. Forests, ponds and ridges occupy clear tiles outside roads and settlements.
-- Working riders follow the roads between their town, sawmill, ore pit, camp, treasure and well. They pause at landmarks. A rider stops in place when its agent waits for input and resumes from that spot when work continues. Each hero has its own pennant color, shared with its compass marker and right-hand portrait bar. All three turn red while Herdr reports `blocked` and return to the hero’s color when the wait ends. Hover a rider for its name and orders, or click it to focus its terminal. Click a town to select its space.
+- Working riders follow the roads between their town, sawmill, ore pit, camp, treasure and well. They pause at landmarks. A rider stops in place when its agent waits for input and resumes from that spot when work continues. Each hero has its own pennant color, shared with its compass marker and right-hand portrait bar. All three turn red while Herdr reports `blocked` and return to the hero’s color when the wait ends. A waiting rider has a “Waiting for reply” speech bubble that opens its terminal when clicked. Hover a rider for its name and orders, or click it to focus its terminal. Click a town to select its space.
 - Drag or scroll to pan, use the map bar's zoom buttons to change scale, or click the compass map to center the camera. The compass frame and Kingdom Overview button return to terminals.
 
 Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959` / `#eed699` / `#705537`, text `#f4f0e0` / `#c8c0a0` / `#8a8268`. Every label is in Georgia.
@@ -42,7 +42,7 @@ Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959
 ## How it behaves
 
 - **Status lights:** working `#e8b030`, blocked `#e8402a` (pulsing between 45% and 100% opacity over 900ms), done `#68c040`, idle `#8a7a60`.
-- **Hero slot bars:** the left strip is solid green while working, red while waiting for a reply, and gray while idle or finished. The right bar uses the hero’s pennant color and is 38px tall for the selected hero and 18px for the others.
+- **Hero slot bars:** the left strip is solid green while working, red while waiting for a reply, and gray while idle or finished. The right bar uses the hero’s pennant color and always fills the portrait height.
 - **Labels:** working is "On the march", blocked "Awaits orders", done "Victorious", idle "Resting".
 - **Hero slots and map riders:** clicking focuses that agent (`agent.focus`). On the map, clicking also switches to Heroes.
 - **Map towns and town slots:** clicking selects that space (`space.select`).
