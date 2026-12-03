@@ -91,7 +91,6 @@ function showHeroUsage() {
 function openAgent(address) {
   run("agent.focus", { terminal: address });
   if (shared("layout") === "heroes-map") {
-    setShared("heroes.openUsageOnReturn", true);
     run("layout.switch", { name: "heroes" });
   } else {
     showHeroUsage();
@@ -253,10 +252,6 @@ function panelButton(id, label, icon, panel, body) {
 
 class Tabs {
   render() {
-    if (shared("heroes.openUsageOnReturn") && shared("layout") === "heroes") {
-      setShared("heroes.openUsageOnReturn", false);
-      showHeroUsage();
-    }
     const w = window();
     const root = layout();
     const panel = findNode(root, "panel");
@@ -409,6 +404,9 @@ class Tabs {
                 body,
               ),
             ),
+          )
+          .when(Boolean(findNode(body, "usage")), (el) =>
+            el.child(panelButton("usage", "Usage", `${A}/usage.svg`, panel, body)),
           )
           .child(rivet()),
       )

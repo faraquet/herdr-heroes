@@ -95,6 +95,7 @@
         {
           "id": "panel",
           "type": "column",
+          "hidden": true,
           "size": {
             "px": 368
           },
