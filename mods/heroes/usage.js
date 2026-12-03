@@ -85,7 +85,7 @@ export class HeroUsage {
 
   render(cx) {
     const t = theme();
-    const all = Boolean(shared("heroes.usage.all"));
+    const all = shared("heroes.usage.all") !== false;
     const hero = agents().find(a => a.address === focused()?.agent);
     const local = hero && !spaces().find(s => s.id === hero.space)?.machine;
     const program = hero?.program?.key || hero?.app;

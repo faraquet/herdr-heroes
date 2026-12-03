@@ -11,7 +11,7 @@ Copy `layouts/*` into `~/.config/herdr-app/layouts/`, `themes/heroes.json` into 
 
 The hero window runs `python3 mods/heroes/agent_stats.py`, which reads Claude Code (`~/.claude/projects`) and Codex (`~/.codex/sessions`) session logs on your machine to show model and usage. These session details are read locally.
 
-Use **Usage** in the top bar to toggle the Agent Usage panel. Selecting a hero focuses its terminal and preserves your panel choice. Choose **Hero** for subscription windows associated with that hero, or **All** for accounts on this machine. The panel uses the optional [Herdr Agent Usage collector](https://github.com/senna-lang/herdr-agent-usage/tree/main/app). It reads local agent state and can query providers using their existing CLI logins. Heroes disables browser-cookie lookup for these requests.
+Use **Usage** in the top bar to toggle the Agent Usage panel. Selecting a hero focuses its terminal and preserves your panel choice. Usage opens on **All** to show accounts on this machine. Choose **Hero** for the focused hero’s subscription windows. The panel uses the optional [Herdr Agent Usage collector](https://github.com/senna-lang/herdr-agent-usage/tree/main/app). It reads local agent state and can query providers using their existing CLI logins. Heroes disables browser-cookie lookup for these requests.
 
 Claude Code rate limits come from its status line: set `"statusLine": {"type": "command", "command": "python3 ~/.config/herdr-app/mods/heroes/claude_limits.py"}` in `~/.claude/settings.json` to save them to `~/.claude/heroes-rate-limits.json`.
 

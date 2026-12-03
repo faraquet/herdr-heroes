@@ -224,6 +224,7 @@ function panelButton(id, label, icon, panel, body) {
       .on_click(() => {
         if (on) run("layout.hide", { id: "panel" });
         else {
+          if (id === "usage") setShared("heroes.usage.all", true);
           run("layout.select", { stack: "panel-body", child: id });
           run("layout.show", { id: "panel" });
         }
