@@ -9,6 +9,7 @@
 // The leather behind the bars is the layout's node background
 // (img/leather.jpg); the mod draws on top of it.
 
+import { HeroUsage } from "./usage.js";
 import { camera, clamp, patrolPosition, townFactions, TRAVEL_STEP_MS, updatePatrolClocks, worldCache } from "./world.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -81,9 +82,20 @@ function portrait(address, size) {
     .flex_none();
 }
 
+function showHeroUsage() {
+  setShared("heroes.usage.all", false);
+  run("layout.select", { stack: "panel-body", child: "usage" });
+  run("layout.show", { id: "panel" });
+}
+
 function openAgent(address) {
   run("agent.focus", { terminal: address });
-  if (shared("layout") === "heroes-map") run("layout.switch", { name: "heroes" });
+  if (shared("layout") === "heroes-map") {
+    setShared("heroes.openUsageOnReturn", true);
+    run("layout.switch", { name: "heroes" });
+  } else {
+    showHeroUsage();
+  }
 }
 
 function statusColor(s) {
@@ -241,6 +253,10 @@ function panelButton(id, label, icon, panel, body) {
 
 class Tabs {
   render() {
+    if (shared("heroes.openUsageOnReturn") && shared("layout") === "heroes") {
+      setShared("heroes.openUsageOnReturn", false);
+      showHeroUsage();
+    }
     const w = window();
     const root = layout();
     const panel = findNode(root, "panel");
@@ -297,7 +313,10 @@ class Tabs {
                     ? `${agentName(lead)} · ${label} · ${ORDERS[lead.status] ?? lead.status}`
                     : (pane?.name || label))
                   .on_mouse_down("left", stop)
-                  .on_click(() => run("tab.select", { id: t.id }))
+                  .on_click(() => {
+                    run("tab.select", { id: t.id });
+                    if (lead) showHeroUsage();
+                  })
                   .child(
                     div()
                       .size(22)
@@ -1195,6 +1214,7 @@ class Frame {
 }
 
 const ROLES = {
+  usage: HeroUsage,
   frame: Frame,
   map: KingdomMap,
   "map-bar": MapBar,

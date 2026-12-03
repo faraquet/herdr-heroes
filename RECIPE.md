@@ -17,7 +17,7 @@ From top to bottom:
   - **The map window:** a layered brass frame around the active tab's panes.
     - The pane border is `#8a6a30`, and `#eed699` on the focused pane.
     - There's a 6px gap between panes, and unfocused panes are dimmed by 25%.
-  - **Side panel `panel`:** a stack of the shipped `files` and `changes` mods. It's hidden at first, 368px wide, and you can drag it between 280px and 900px.
+  - **Side panel `panel`:** a stack for Agent Usage, Files and Changes. It opens on Agent Usage, 368px wide, and you can drag it between 280px and 900px.
   - **Sidebar, 252px, a fixed width:**
     - **Minimap (180px)** in a 240px gilt compass frame. It projects the same terrain, roads, towns, heroes and camera bounds as the adventure map.
     - **Hero list:** five visible slots in an 82px column, each displaying the game’s complete 48×32 roster portrait. Each castle's heroes sit inside one frame, light gold `#eed699` for the active space and `#705537` for the others, so different spaces never share a frame.
@@ -62,6 +62,7 @@ Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959
   | Tavern | the `new-menu` popup |
   | End Turn | `tab.next` |
 
+- Selecting a hero on the roster, map, or minimap opens its terminal and quota panel. The Hero filter follows the focused agent. All shows local accounts. The panel refreshes every 15 seconds while visible.
 - **Files and Changes:** each toggle shows its child of the `panel` stack, or hides the panel.
 - **Hero window:** refreshes every 5 seconds from the focused agent's own session log.
 - **Lists:** every list calls `setAgentOrder`, so `agent.next` follows what's on screen.

@@ -95,7 +95,6 @@
         {
           "id": "panel",
           "type": "column",
-          "hidden": true,
           "size": {
             "px": 368
           },
@@ -105,7 +104,7 @@
             {
               "id": "panel-body",
               "type": "stack",
-              "active": "changes",
+              "active": "usage",
               "border": {
                 "width": 1,
                 "color": "#c8a050"
@@ -123,6 +122,16 @@
                   "type": "block",
                   "content": {
                     "mod": "changes"
+                  }
+                },
+                {
+                  "id": "usage",
+                  "type": "block",
+                  "content": {
+                    "mod": "heroes",
+                    "props": {
+                      "role": "usage"
+                    }
                   }
                 }
               ]
