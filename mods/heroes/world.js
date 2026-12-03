@@ -174,12 +174,11 @@ export function buildWorld(spaces, agents) {
     }
     const taken = new Set();
     const patrol = [];
+    const frontageY = y + 3;
     for (const [status, site] of Object.entries(SITES)) {
       const sx = x + site.dx, sy = y + site.dy;
-      const junctionY = status === "working" ? y + 3 : Math.min(sy, trunkY);
-      const junctionX = status === "idle" ? sx : x + Math.sign(site.dx) * 3;
       visitLandmark(roads, w, patrol, [
-        [x, y], [x, junctionY], [junctionX, junctionY], [junctionX, sy], [sx, sy],
+        [x, frontageY], [sx, frontageY], [sx, sy],
       ]);
       object(site.art, sx + .5, sy + .48, site.w, site.h);
       taken.add(sy * w + sx);
