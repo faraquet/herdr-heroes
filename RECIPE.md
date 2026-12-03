@@ -62,7 +62,7 @@ Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959
   | Tavern | the `new-menu` popup |
   | End Turn | `tab.next` |
 
-- Selecting a hero in the terminal roster opens its terminal and quota panel. From the map, the roster, rider and minimap open its terminal and preserve the panel choice. The Hero filter follows the focused agent. All shows local accounts. The panel refreshes every 15 seconds while visible.
+- Selecting a hero focuses its terminal and preserves your panel choice. The Hero filter follows the focused agent. All shows local accounts. The panel refreshes every 15 seconds while visible.
 - **Files, Changes and Usage:** each toggle shows its child of the `panel` stack, or hides the panel.
 - **Hero window:** refreshes every 5 seconds from the focused agent's own session log.
 - **Lists:** every list calls `setAgentOrder`, so `agent.next` follows what's on screen.

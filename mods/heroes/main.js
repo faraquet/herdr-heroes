@@ -82,18 +82,10 @@ function portrait(address, size) {
     .flex_none();
 }
 
-function showHeroUsage() {
-  setShared("heroes.usage.all", false);
-  run("layout.select", { stack: "panel-body", child: "usage" });
-  run("layout.show", { id: "panel" });
-}
-
 function openAgent(address) {
   run("agent.focus", { terminal: address });
   if (shared("layout") === "heroes-map") {
     run("layout.switch", { name: "heroes" });
-  } else {
-    showHeroUsage();
   }
 }
 
@@ -308,10 +300,7 @@ class Tabs {
                     ? `${agentName(lead)} · ${label} · ${ORDERS[lead.status] ?? lead.status}`
                     : (pane?.name || label))
                   .on_mouse_down("left", stop)
-                  .on_click(() => {
-                    run("tab.select", { id: t.id });
-                    if (lead) showHeroUsage();
-                  })
+                  .on_click(() => run("tab.select", { id: t.id }))
                   .child(
                     div()
                       .size(22)
