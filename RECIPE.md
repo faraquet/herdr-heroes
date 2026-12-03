@@ -87,6 +87,8 @@ Colors: wood `#39291e`, leather `#302119` / `#594034` / `#211710`, gold `#bc9959
   - leather texture, brass rivets and compass artwork
   - Terrain pieces, road junctions, [adventure-map towns](https://heroes.thelazy.net/index.php/Town), and [mounted hero sprites](https://heroes.thelazy.net/index.php/Adventure_map_hero_sprites) in `img/field/`.
 
+  - Map scenery uses Heroes III adventure-map sprites for the [windmill](https://heroes.thelazy.net/index.php/Windmill), [campfire](https://heroes.thelazy.net/index.php/Campfire), [swan pond](https://heroes.thelazy.net/index.php/Swan_Pond), [obelisk](https://heroes.thelazy.net/index.php/Obelisk), [faerie ring](https://heroes.thelazy.net/index.php/Faerie_Ring), and [watering hole](https://heroes.thelazy.net/index.php/Watering_Hole).
+
 ## Watch out
 
 - **Reads outside the mod folder:** the hero window runs `python3` and reads Claude Code and Codex session logs in your home folder. Without `python3`, those rows simply don't show.

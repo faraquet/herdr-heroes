@@ -206,7 +206,6 @@ export function buildWorld(spaces, agents) {
       heroes.push(hero);
     }
   }
-  for (const a of heroes) mark(occupied, a.x-a.width/2, a.y-a.height, a.width, a.height+.2, 1);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       if (roads[y*w+x]) mark(occupied, x - .2, y - .2, 1.4, 1.4, 1);
@@ -220,6 +219,33 @@ export function buildWorld(spaces, agents) {
     }
     return true;
   }
+  const scenery = [
+    { art: "windmill", dx: 6, dy: -2, width: 3.5, height: 2.4, animated: true },
+    { art: "obelisk", dx: -6, dy: -3, width: 1.25, height: 1.94 },
+    { art: "campfire", dx: -5, dy: 7, width: .94, height: .94, animated: true },
+    { art: "swan-pond", dx: 4, dy: 9, width: 2.48, height: .94, animated: true },
+    { art: "faerie-ring", dx: -2, dy: 9, width: 2.13, height: 1.53 },
+  ];
+  for (const town of towns) {
+    for (const site of scenery) {
+      const cx = town.gateX + site.dx, cy = town.gateY + site.dy;
+      let best, bestScore = Infinity;
+      for (let y = cy - 3; y <= cy + 3; y++) {
+        for (let x = cx - 3; x <= cx + 3; x++) {
+          if (x - site.width / 2 < 0 || x + site.width / 2 > w || y - site.height < 0 || y > h) continue;
+          if (!clear(x, y, site.width, site.height)) continue;
+          const score = (x - cx) ** 2 + (y - cy) ** 2 + 4 * noise(Math.floor(x), Math.floor(y), 721);
+          if (score < bestScore) { best = { x, y }; bestScore = score; }
+        }
+      }
+      if (!best) continue;
+      object(site.art, best.x, best.y, site.width, site.height, { animated: site.animated });
+      if (site.art === "swan-pond") {
+        mark(cover, best.x - site.width / 2, best.y - site.height, site.width, site.height, 2);
+      }
+    }
+  }
+  for (const a of heroes) mark(occupied, a.x-a.width/2, a.y-a.height, a.width, a.height+.2, 1);
   const terrainObject = (art, x, y, width, height) =>
     objects.push({ art, x, y, width, height });
   const woodland = ["grove", "firs", "oaks", "spruce", "pine"];
@@ -228,10 +254,11 @@ export function buildWorld(spaces, agents) {
       const r = noise(x, y, 517);
       const px = x + noise(x,y,237)*2, py = y + noise(x,y,112)*2;
       const width = 3.3 + r*1.5;
-      if (r > .35 || !clear(px, py, width, width*.69)) continue;
-      const art = r < .075 ? "pond" : "ridge";
-      object(art, px, py, width, width*.69);
-      mark(cover, px-width*.46, py-width*.61, width*.92, width*.57, art === "pond" ? 2 : 3);
+      const water = r < .075;
+      const height = width * (water ? 55 / 128 : .69);
+      if (r > .35 || !clear(px, py, width, height)) continue;
+      object(water ? "watering-hole" : "ridge", px, py, width, height);
+      mark(cover, px-width*.46, py-height*.88, width*.92, height*.83, water ? 2 : 3);
     }
   }
   for (let y = -1; y <= h; y++) {

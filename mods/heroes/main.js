@@ -1091,7 +1091,7 @@ class KingdomMap {
             riderPennant(o.direction, banners[a.address], o.width * tile, o.height * tile),
           ));
       } else {
-        el = image(`${FIELD}/${o.art}.png`);
+        el = image(`${FIELD}/${o.art}.${o.animated ? "gif" : "png"}`);
       }
       layers.push(travel(stamp(el, left, top, o.width, o.height), o));
     }
