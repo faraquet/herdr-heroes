@@ -9,6 +9,7 @@
 // The leather behind the bars is the layout's node background
 // (img/leather.jpg); the mod draws on top of it.
 
+import { reportedQuestion, screenQuestion } from "./questions.js";
 import { assignHeroColors } from "./colors.js";
 import { HeroUsage } from "./usage.js";
 import { camera, clamp, patrolPosition, townFactions, TRAVEL_STEP_MS, updatePatrolClocks, worldCache } from "./world.js";
@@ -19,6 +20,7 @@ import {
   appHome,
   exec,
   focused,
+  hc,
   home,
   layout,
   openOverlay,
@@ -29,6 +31,7 @@ import {
   setShared,
   shared,
   spaces,
+  terminals,
   window,
 } from "herdr";
 
@@ -953,8 +956,11 @@ function placed(el, x, y, w, h) {
   return el.absolute().left(x).top(y).w(w).h(h);
 }
 
-function waitingBubble(agent, center, head, feet, viewport) {
-  const width = 112, height = 24;
+function waitingBubble(agent, message, center, head, feet, viewport) {
+  const text = message || "Waiting for reply";
+  const width = Math.min(viewport.width - 4, Math.min(252, Math.max(112, text.length * 7 + 16)));
+  const height = text.length * 7 + 16 > width ? 54 : 24;
+  const preview = text.length > 90 ? text.slice(0, 89).trimEnd() + "…" : text;
   const left = clamp(center - width / 2, 2, Math.max(2, viewport.width - width - 2));
   const below = head < height + 8;
   const top = below ? Math.min(feet + 6, viewport.height - height - 2) : head - height - 6;
@@ -962,23 +968,57 @@ function waitingBubble(agent, center, head, feet, viewport) {
     .font_family(SERIF).text_size(12).text_color(C.goldLight).child(below ? "▲" : "▼");
   return placed(div().id(`map-waiting-${agent.address}`).cursor_pointer()
     .on_mouse_down("left", stop).on_click(() => openAgent(agent.address))
-    .tooltip(agentName(agent))
+    .tooltip(message ? `${agentName(agent)} · ${text}` : agentName(agent))
     .child(below ? tail.top(-10) : tail.bottom(-8))
-    .child(h_flex().size_full().items_center().justify_center().rounded(5)
+    .child(h_flex().size_full().px(5).items_center().justify_center().overflow_hidden().rounded(5)
       .bg(C.goldLight).border_1().border_color(C.goldDark)
       .font_family(SERIF).font_bold().text_size(12).text_color(C.woodDark)
-      .child("Waiting for reply")), left, top, width, height);
+      .child(div().min_w(0).whitespace_normal().child(preview))), left, top, width, height);
 }
 
 class KingdomMap {
   init(_props, cx) {
     watchPatrol(cx);
     this.world = worldCache();
+    this.questions = new Map();
     this.size = DEFAULT_VIEW;
     this.drag = null;
   }
 
-  render() {
+  waitingMessage(agent, report, cx) {
+    const address = agent.address;
+    const message = reportedQuestion(report);
+    if (message) {
+      this.questions.delete(address);
+      return message;
+    }
+    let entry = this.questions.get(address);
+    if (!entry || entry.kind !== report?.kind) {
+      entry = { kind: report?.kind, text: "", reading: false, next: 0 };
+      this.questions.set(address, entry);
+    }
+    if (!entry.reading && Date.now() >= entry.next && window()?.visible !== false && shared("layout") === "heroes-map") {
+      entry.reading = true;
+      cx.spawn(async cx => {
+        let text = "";
+        try {
+          const result = await hc(["read", address, "--lines", "0"]);
+          if (result.code === 0) text = screenQuestion(result.stdout);
+        } catch { text = ""; }
+        if (this.questions.get(address) !== entry) return;
+        entry.text = text;
+        entry.reading = false;
+        entry.next = Date.now() + 5000;
+        cx.notify();
+        cx.timer.after(5000, cx => {
+          if (this.questions.get(address) === entry && window()?.visible !== false) cx.notify();
+        });
+      });
+    }
+    return entry.text || ({ permission: "Approval requested", auth: "Sign-in required" })[report?.kind] || "";
+  }
+
+  render(cx) {
     const all = spaces(), crew = agents();
     setAgentOrder(crew.map((a) => a.address));
     const world = this.world(all, crew);
@@ -1006,6 +1046,10 @@ class KingdomMap {
     }
     const bySpace = new Map(all.map((s) => [s.id, s]));
     const byAddress = new Map(crew.map((a) => [a.address, a]));
+    for (const address of this.questions.keys()) {
+      if (byAddress.get(address)?.status !== "blocked") this.questions.delete(address);
+    }
+    const reports = new Map(terminals().map(t => [t.address, t.report]));
     const bubbles = [];
     const banners = heroBanners(crew);
     const position = mapPatrol(crew);
@@ -1030,7 +1074,8 @@ class KingdomMap {
       } else if (o.agent) {
         const a = byAddress.get(o.agent);
         if (a.status === "blocked") {
-          bubbles.push(waitingBubble(a, (o.x - x) * tile, (top - y) * tile, (o.y - y) * tile, this.size));
+          const message = this.waitingMessage(a, reports.get(a.address), cx);
+          bubbles.push(waitingBubble(a, message, (o.x - x) * tile, (top - y) * tile, (o.y - y) * tile, this.size));
         }
         const rider = ["knight", "ranger", "wizard"][heroIndex(a.address) % 3];
         const file = o.direction
