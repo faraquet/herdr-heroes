@@ -9,6 +9,7 @@
 // The leather behind the bars is the layout's node background
 // (img/leather.jpg); the mod draws on top of it.
 
+import { assignHeroColors } from "./colors.js";
 import { HeroUsage } from "./usage.js";
 import { camera, clamp, patrolPosition, townFactions, TRAVEL_STEP_MS, updatePatrolClocks, worldCache } from "./world.js";
 import { View, div, image, svg } from "gpui-kit";
@@ -45,7 +46,6 @@ const C = {
   white: "#f4f0e0",
   muted: "#c8c0a0",
   dim: "#8a8268",
-  mana: "#2f5fe0",
   move: "#38b030",
   working: "#e8b030",
   blocked: "#e8402a",
@@ -477,7 +477,7 @@ class Sidebar {
     this.refreshDetails(cx);
   }
 
-  heroSlot(a, selected) {
+  heroSlot(a, selected, color) {
     return bevel(
       h_flex()
         .id(`hero-${a.address}`)
@@ -492,23 +492,8 @@ class Sidebar {
         )
         .on_click(() => openAgent(a.address))
         .child(
-          v_flex()
-            .w(4)
-            .h_full()
-            .justify_end()
-            .bg("#000")
-            .child(
-              pulse(
-                div()
-                  .w_full()
-                  .h(38)
-                  .bg(a.status === "blocked" ? C.blocked : C.move)
-                  .when(a.status === "working", (el) =>
-                    el.loop("height", { from: 0, to: 38, period: 3200 }),
-                  ),
-                a.status,
-              ),
-            ),
+          div().w(4).h_full().flex_none()
+            .bg(a.status === "working" ? C.move : a.status === "blocked" ? C.blocked : "#909090"),
         )
         .child(
           div()
@@ -540,7 +525,7 @@ class Sidebar {
         )
         .child(
           v_flex().w(4).h_full().justify_end().bg(C.slot)
-            .child(div().w_full().h(selected ? 38 : 18).bg(C.mana)),
+            .child(div().w_full().h(selected ? 38 : 18).bg(color)),
         ),
       selected,
     );
@@ -618,6 +603,7 @@ class Sidebar {
     const active = all.find((s) => s.active)?.id;
     const world = this.world(all, crew);
     const view = mapView(world, active, shared("heroes.map.size") ?? DEFAULT_VIEW);
+    const banners = heroBanners(crew);
     const position = mapPatrol(crew);
     const sx = MINI/world.w, sy = MINI/world.h;
     const terrain = [];
@@ -660,7 +646,7 @@ class Sidebar {
       ))
       .children(world.heroes.map(hero => {
         const a = position(hero);
-        return travel(placed(div().id(`mini-agent-${a.agent}`).bg(flagColor(a.status))
+        return travel(placed(div().id(`mini-agent-${a.agent}`).bg(banners[a.agent])
           .tooltip(agentName(crew.find(hero => hero.address === a.agent)))
           .on_mouse_down("left", stop)
           .on_click((_e,cx) => {
@@ -827,6 +813,7 @@ class Sidebar {
 
   render() {
     const list = agents();
+    const banners = heroBanners(list);
     setAgentOrder(list.map((a) => a.address));
     const selected = focused()?.agent;
     const hero = list.find((a) => a.address === selected) ?? list[0];
@@ -888,7 +875,7 @@ class Sidebar {
                     .when(visible[i - 1]?.space !== agent.space, (el) => el.border_t(1))
                     .when(visible[i + 1]?.space !== agent.space, (el) => el.border_b(1))
                     .border_color(agent.space === activeSpace ? C.goldLight : C.goldDark)
-                    .child(this.heroSlot(agent, agent.address === hero?.address)),
+                    .child(this.heroSlot(agent, agent.address === hero?.address, banners[agent.address])),
               ))
               .child(grid)
               .child(this.rosterColumn(all, this.townTop, (n) => { this.townTop = n; },
@@ -931,8 +918,23 @@ function mapPatrol(crew) {
   return (hero) => patrolPosition(hero, time, clocks);
 }
 
-function flagColor(status) {
-  return status === "blocked" ? C.blocked : C.move;
+function heroBanners(crew) {
+  const previous = shared("heroes.bannerColors") ?? {};
+  const assigned = assignHeroColors(crew, previous);
+  if (assigned !== previous) setShared("heroes.bannerColors", assigned);
+  return Object.fromEntries(crew.map(a => [a.address, a.status === "blocked" ? C.blocked : assigned[a.address]]));
+}
+
+function riderPennant(direction, color, width, height) {
+  const west = direction === "west";
+  const pole = { ride: 37, west: 24, north: 25, south: 42 }[direction] ?? 37;
+  const name = `${FIELD}/pennant-${west ? "right" : "left"}`;
+  const clothWidth = width * 20 / 62;
+  const cloth = div().absolute().top(height * 3 / 61).w(clothWidth).h(height * 14 / 61)
+    .child(svg(`${name}.svg`).size_full().text_color(color))
+    .child(image(`${name}-folds.svg`).absolute().inset_0().size_full());
+  if (direction) cloth.loop("width", { from: clothWidth * 0.93, to: clothWidth, period: 800 });
+  return west ? cloth.left(width * (pole + 1) / 62) : cloth.right(width * (62 - pole) / 62);
 }
 
 function travel(el, hero) {
@@ -988,6 +990,7 @@ class KingdomMap {
     }
     const bySpace = new Map(all.map((s) => [s.id, s]));
     const byAddress = new Map(crew.map((a) => [a.address, a]));
+    const banners = heroBanners(crew);
     const position = mapPatrol(crew);
     const objects = world.objects.map(position).sort((a, b) => a.y - b.y);
     for (const o of objects) {
@@ -1017,7 +1020,10 @@ class KingdomMap {
           .tooltip(`${agentName(a)} · ${a.space_name} · ${ORDERS[a.status] ?? a.status}`)
           .on_mouse_down("left", stop)
           .on_click(() => openAgent(a.address))
-          .child(image(`${FIELD}/${file}`).size_full());
+          .child(image(`${FIELD}/${file}`).size_full())
+          .when(a.status !== "blocked", el => el.child(
+            riderPennant(o.direction, banners[a.address], o.width * tile, o.height * tile),
+          ));
       } else {
         el = image(`${FIELD}/${o.art}.png`);
       }
@@ -1090,7 +1096,7 @@ class MapBar {
                 .rounded(9)
                 .border_1()
                 .border_color("#000")
-                .bg(flagColor(st)),
+                .bg(statusColor(st)),
               st,
             ),
           )
