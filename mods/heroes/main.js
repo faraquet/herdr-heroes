@@ -59,6 +59,12 @@ const C = {
   viewport: "#e87870",
   medal: "#e8c870",
 };
+const PORTRAIT_STRIP = {
+  working: C.move,
+  blocked: C.blocked,
+  done: "#ffda44",
+  idle: "#909090",
+};
 const SERIF = "Georgia";
 const HEROES = 25;
 const SIDEBAR_WIDTH = 240;
@@ -497,7 +503,7 @@ class Sidebar {
         .on_click(() => openAgent(a.address))
         .child(
           div().w(4).h_full().flex_none()
-            .bg(a.status === "working" ? C.move : a.status === "blocked" ? C.blocked : "#909090"),
+            .bg(PORTRAIT_STRIP[a.status] ?? PORTRAIT_STRIP.idle),
         )
         .child(
           div()
@@ -957,8 +963,7 @@ function placed(el, x, y, w, h) {
   return el.absolute().left(x).top(y).w(w).h(h);
 }
 
-function waitingBubble(agent, message, center, head, feet, viewport) {
-  const text = message || "Waiting for reply";
+function heroBubble(agent, text, center, head, feet, viewport) {
   const width = Math.min(viewport.width - 4, Math.min(252, Math.max(112, text.length * 7 + 16)));
   const height = text.length * 7 + 16 > width ? 54 : 24;
   const preview = text.length > 90 ? text.slice(0, 89).trimEnd() + "…" : text;
@@ -967,9 +972,9 @@ function waitingBubble(agent, message, center, head, feet, viewport) {
   const top = below ? Math.min(feet + 6, viewport.height - height - 2) : head - height - 6;
   const tail = div().absolute().left(clamp(center - left - 5, 3, width - 13))
     .font_family(SERIF).text_size(12).text_color(C.goldLight).child(below ? "▲" : "▼");
-  return placed(div().id(`map-waiting-${agent.address}`).cursor_pointer()
+  return placed(div().id(`map-bubble-${agent.address}`).cursor_pointer()
     .on_mouse_down("left", stop).on_click(() => openAgent(agent.address))
-    .tooltip(message ? `${agentName(agent)} · ${text}` : agentName(agent))
+    .tooltip(`${agentName(agent)} · ${text}`)
     .child(below ? tail.top(-10) : tail.bottom(-8))
     .child(h_flex().size_full().px(5).items_center().justify_center().overflow_hidden().rounded(5)
       .bg(C.goldLight).border_1().border_color(C.goldDark)
@@ -1074,9 +1079,11 @@ class KingdomMap {
           );
       } else if (o.agent) {
         const a = byAddress.get(o.agent);
-        if (a.status === "blocked") {
-          const message = this.waitingMessage(a, reports.get(a.address), cx);
-          bubbles.push(waitingBubble(a, message, (o.x - x) * tile, (top - y) * tile, (o.y - y) * tile, this.size));
+        if (a.status === "blocked" || a.status === "done") {
+          const message = a.status === "done"
+            ? "Ready for review"
+            : this.waitingMessage(a, reports.get(a.address), cx) || "Waiting for reply";
+          bubbles.push(heroBubble(a, message, (o.x - x) * tile, (top - y) * tile, (o.y - y) * tile, this.size));
         }
         const rider = ["knight", "ranger", "wizard"][heroIndex(a.address) % 3];
         const file = o.direction
